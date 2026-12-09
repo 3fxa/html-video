@@ -90,7 +90,7 @@
 /* Keep controls and the proportional timeline at full width on narrow panels. */
 .hvp.hv-portrait:not(.hv-silent):not(:fullscreen) .hv-deck{
  display:grid;grid-template-areas:"stage divider copy" "controls controls controls" "timeline timeline timeline";
- grid-template-columns:var(--hv-stage-width,clamp(36%,(100dvh - var(--header) - var(--controls) - var(--strip) - 30px) * var(--hv-ratio),56%)) 12px minmax(0,1fr);
+ grid-template-columns:clamp(28%,var(--hv-stage-width,clamp(36%,(100dvh - var(--header) - var(--controls) - var(--strip) - 30px) * var(--hv-ratio),56%)),72%) 12px minmax(0,1fr);
  grid-template-rows:minmax(0,1fr) auto auto
 }
 .hvp.hv-portrait:not(.hv-silent):not(:fullscreen) :is(.hv-left,.hv-stack){display:contents}

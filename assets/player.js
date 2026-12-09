@@ -349,13 +349,22 @@ function mount(root,opt){
  const deck=el('deck'),stage=el('stage'),strip=el('clips'),edit=el('edit');
  const stageHandle=el('stageHandle'),controls=el('controls');
  const portrait=()=>root.classList.contains('hv-portrait');
+ const panelKey=storageKey+':panels';
+ let savedPanels;
+ try {savedPanels=JSON.parse(storage?.getItem(panelKey))} catch {}
+ const panelSizes={};
+ function storePanelSizes(){
+  try {storage?.setItem(panelKey,JSON.stringify(panelSizes))} catch {}
+ }
 
  function bindPanelResize(handle,panel,options){
   if(!handle)return;
   let drag=null;
   const coordinate=(event,axis)=>axis==='x'?event.clientX:event.clientY;
   function apply(spec,value){
-   root.style.setProperty(spec.property,clamp(value,spec.min,spec.max())+spec.unit);
+   const size=Math.round(clamp(value,spec.min,spec.max())*100)/100;
+   panelSizes[spec.property]=size;
+   root.style.setProperty(spec.property,size+spec.unit);
   }
   function describe(){
    if(!handle.offsetHeight)return;
@@ -378,7 +387,11 @@ function mount(root,opt){
    const distance=coordinate(event,spec.axis)-position;
    apply(spec,size+distance*spec.direction());
   });
-  handle.addEventListener('lostpointercapture',()=>{drag=null});
+  handle.addEventListener('lostpointercapture',()=>{
+   if(!drag)return;
+   drag=null;
+   storePanelSizes();
+  });
   handle.addEventListener('keydown',event=>{
    const spec=options(),size=spec.read();
    const previous=spec.axis==='x'?'ArrowLeft':'ArrowUp';
@@ -389,6 +402,7 @@ function mount(root,opt){
    event.preventDefault();
    event.stopPropagation();
    apply(spec,value);
+   storePanelSizes();
    describe();
   });
   new ResizeObserver(describe).observe(panel);
@@ -412,6 +426,12 @@ function mount(root,opt){
   max:()=>Math.max(30,Math.min(220,root.clientHeight*.3)),
   read:()=>strip.clientHeight,direction:()=>1
  };
+ for(const spec of [portraitWidth,landscapeHeight,portraitStrip,landscapeStrip]){
+  const size=savedPanels?.[spec.property];
+  if(!Number.isFinite(size))continue;
+  panelSizes[spec.property]=size;
+  root.style.setProperty(spec.property,size+spec.unit);
+ }
  bindPanelResize(el('divider'),stage,()=>portraitWidth);
  bindPanelResize(stageHandle,stage,()=>landscapeHeight);
  bindPanelResize(el('stripHandle'),strip,()=>portrait()?portraitStrip:landscapeStrip);

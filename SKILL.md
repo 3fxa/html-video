@@ -31,7 +31,7 @@ ui.update(sourceSeconds, isPlaying)
 ```
 
 - 所有时间使用原片秒数。以口播或媒体的 `currentTime` 为时钟，无媒体时用单调时钟。倍率只作用一次，音频使用 `preservesPitch`。播放器挂载时会同步调用 `rate(n)`。
-- 按页面路径和播放器 ID 保存进度与倍速，可传稳定的 `storageKey`。刷新后暂停在上次位置，显式的 `startTime` 优先。若须先显示恢复后的首帧，先定位媒体并绘制 `ui.initialTime`，再调用 `ui.ready(ui.initialTime)`。
+- 按页面路径和播放器 ID 保存进度、倍速与各区域尺寸，可传稳定的 `storageKey`。刷新后恢复布局并暂停在上次位置，显式的 `startTime` 优先。若须先显示恢复后的首帧，先定位媒体并绘制 `ui.initialTime`，再调用 `ui.ready(ui.initialTime)`。
 - `shots` 是连续覆盖整片的 `{start,end,thumb,focus?}` 数组，`thumb` 选用真实稳定画面。默认点到镜头起点，`focus` 可指定跳转时间。相邻项有相同 `sceneId` 时合并，也可用 `section`、`layout`、`action` 三项描述同一场景。项目卡片轮播、字幕或高亮变化沿用场景。需要另起一镜时设 `newShot: true`。外部可调用 `HVP.groupShots` 获取相同的合并结果。
 - `cues` 是完整且升序的 `{start,end,text}` 口播稿。根据录音时间戳或停顿校准。点击句子跳转，播放或拖动时高亮当前句。无口播传空数组。
 
