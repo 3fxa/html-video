@@ -94,6 +94,56 @@ const rateStops=Array.from({length:21},(_,i)=>({x:i*3.75,rate:(100+i*5)/100}))
 function stopAt(x){
  return x<=75?clamp(Math.round(x/3.75),0,20):20+clamp(Math.round((x-75)/12.5),0,2)
 }
+// Both orientations assemble the same regions. CSS assigns their positions.
+function headerTemplate(){
+ const label='<span>导出 MP4 · <span data-id="estimate"></span></span>';
+ return `<header class="hv-head">
+  <strong data-id="title"></strong>
+  ${btn('save','按当前倍速导出完整 MP4','save',label)}
+ </header>`;
+}
+function controlsTemplate(duration){
+ return `<div class="hv-controls">
+  ${btn('reset','回到片头','reset')}
+  ${btn('prev','上一个镜头','prev')}
+  ${btn('play','播放','play',icon('pause'))}
+  ${btn('next','下一个镜头','next')}
+  <time><b data-id="clock">00:00</b> / ${clock(duration)}</time>
+  <div class="hv-speed"><div class="hv-speedscale">
+   <input type="range" aria-label="播放与导出倍速" data-id="rate" min="0" max="100" step=".25" value="0">
+   <div class="hv-stops" data-id="stops"></div>
+   <output data-id="value"></output>
+  </div></div>
+  ${btn('full','全屏预览（F）','full')}
+ </div>`;
+}
+function timelineTemplate(duration){
+ return `<section class="hv-edit" aria-label="镜头时间轴">
+  <div class="hv-timeline"><div data-id="scroll" class="hv-scroll">
+   <div data-id="track" class="hv-track">
+    <div data-id="ruler" class="hv-ruler" role="slider" aria-label="播放位置，按加号或减号缩放" tabindex="0" aria-valuemin="0" aria-valuemax="${duration}"></div>
+    <div class="hv-clips" data-id="clips"></div><i class="hv-mark" data-id="mark"></i>
+   </div>
+  </div><output class="hv-hover-time" data-id="hoverTime" aria-hidden="true" hidden></output></div>
+ </section>`;
+}
+const transcriptTemplate='<aside class="hv-copy"><div class="hv-lines" data-id="lines" aria-label="完整口播稿"></div></aside>';
+const dividerTemplate='<div class="hv-divider" data-id="divider" role="separator" aria-label="调整画面与口播稿宽度" aria-orientation="vertical" aria-valuemin="28" aria-valuemax="72" aria-valuenow="50" tabindex="0"></div>';
+function previewTemplate(duration,hasText){
+ return `${headerTemplate()}
+ <div class="hv-deck" data-id="deck">
+  <section class="hv-left">
+   <div class="hv-stage" data-id="stage"></div>
+   ${controlsTemplate(duration)}
+  </section>
+  ${hasText?dividerTemplate:''}
+  <div class="hv-stack">
+   ${timelineTemplate(duration)}
+   ${hasText?transcriptTemplate:''}
+  </div>
+ </div>
+ <div class="hv-toast" data-id="notice" role="status" hidden></div>`;
+}
 function mount(root,opt){
  const {frame,title,duration:D,cues=[]}=opt,shots=groupShots(opt.shots);
  if(!shots.length||shots.some(s=>!(s.end>s.start)))throw Error('需要有效的镜头起止时间');
@@ -107,40 +157,7 @@ function mount(root,opt){
  const startTime=Number.isFinite(opt.startTime)?opt.startTime:saved?.time;
  const initialTime=Number.isFinite(startTime)?clamp(startTime,0,D):0;
  root.classList.add('hvp');if(!hasText)root.classList.add('hv-silent');
- root.insertAdjacentHTML('beforeend',`
- <header class="hv-head">
-  <strong data-id="title"></strong>
-  ${btn('save','按当前倍速导出完整 MP4','save','<span>导出 MP4 · <span data-id="estimate"></span></span>')}
- </header>
- <div class="hv-deck" data-id="deck">
-  <section class="hv-left"><div class="hv-stage" data-id="stage"></div>
-   <div class="hv-controls">
-    ${btn('reset','回到片头','reset')}${btn('prev','上一个镜头','prev')}${btn('play','播放','play',icon('pause'))}${btn('next','下一个镜头','next')}
-    <time><b data-id="clock">00:00</b> / ${clock(D)}</time>
-    <div class="hv-speed">
-     <div class="hv-speedscale">
-      <input type="range" aria-label="播放与导出倍速" data-id="rate" min="0" max="100" step=".25" value="0">
-      <div class="hv-stops" data-id="stops"></div>
-      <output data-id="value"></output>
-     </div>
-    </div>
-    ${btn('full','全屏预览（F）','full')}
-   </div>
-  </section>
-  ${hasText?`<div class="hv-divider" data-id="divider" role="separator" aria-label="调整画面与口播稿宽度" aria-orientation="vertical" aria-valuemin="28" aria-valuemax="72" aria-valuenow="50" tabindex="0"></div>`:''}
-  <div class="hv-stack">
- <section class="hv-edit" aria-label="镜头时间轴">
-  <div class="hv-timeline"><div data-id="scroll" class="hv-scroll">
-   <div data-id="track" class="hv-track">
-   <div data-id="ruler" class="hv-ruler" role="slider" aria-label="播放位置，按加号或减号缩放" tabindex="0" aria-valuemin="0" aria-valuemax="${D}"></div>
-   <div class="hv-clips" data-id="clips"></div><i class="hv-mark" data-id="mark"></i>
-  </div></div>
-  <output class="hv-hover-time" data-id="hoverTime" aria-hidden="true" hidden></output></div>
- </section>
-  ${hasText?`<aside class="hv-copy"><div class="hv-lines" data-id="lines" aria-label="完整口播稿"></div></aside>`:''}
-  </div>
- </div>
- <div class="hv-toast" data-id="notice" role="status" hidden></div>`);
+ root.insertAdjacentHTML('beforeend',previewTemplate(D,hasText));
  const el=k=>root.querySelector('[data-id="'+k+'"]');
  const {seek,toggle}=opt,scroll=el('scroll'),track=el('track'),ruler=el('ruler'),lines=el('lines');
  let time=0,playing=false,ready=false,current=-1,spoken=-1,zoom=1,rate=1,drag=null,manualUntil=0,quietTimer,noticeTimer,downloadURL,saving=false;
@@ -235,9 +252,10 @@ function mount(root,opt){
   rateInput.style.setProperty('--fill',stop.x+'%');
   el('value').style.left='calc(' + stop.x + '% + ' + (6.5 - stop.x * .13) + 'px)';
   el('value').textContent=rateLabel(rate);rateInput.setAttribute('aria-valuetext',rateLabel(rate));
-  el('estimate').textContent=clock(Math.round(D/rate));
   for(const {button,index} of anchors)button.setAttribute('aria-pressed',String(idx===index));
-  save.title='按 '+rateLabel(rate)+' 导出整片 · '+clock(Math.round(D/rate));
+  const estimate=clock(Math.round(D/rate));
+  el('estimate').textContent=estimate;
+  save.title='按 '+rateLabel(rate)+' 导出整片 · '+estimate;
   save.setAttribute('aria-label',save.title);
   opt.rate(rate);
   rememberPlayback(true);
