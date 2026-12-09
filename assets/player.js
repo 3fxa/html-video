@@ -10,8 +10,6 @@ const icons={
  prev:'M5 5v14M19 5 8 12l11 7z', next:'M19 5v14M5 5l11 7-11 7z',
  play:'M7 4.5v15L20 12z', pause:'M8 5v14M16 5v14',
  full:'M3 9V4h6m6 0h6v5M3 15v5h6m6 0h6v-5',
- text:'M4 4h16v16H4zM8 8h8m-8 4h8m-8 4h5',
- locate:'M12 2v4m0 12v4M2 12h4m12 0h4M12 5a7 7 0 1 0 .01 0M12 10a2 2 0 1 0 .01 0',
  reset:'M4 9a8 8 0 1 1 0 6m0-11v5h5',hide:'M5 5h14v14H5zM14 5v14'
 };
 const icon=k=>'<svg class="hv-'+k+'" viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'"/></svg>';
@@ -106,7 +104,7 @@ function mount(root,opt){
   <strong data-id="title"></strong>
   ${btn('save','按当前倍速导出完整 MP4','save','<span>导出 MP4 · <span data-id="estimate"></span></span>')}
  </header>
- <div class="hv-deck">
+ <div class="hv-deck" data-id="deck">
   <section class="hv-left"><div class="hv-stage" data-id="stage"></div>
    <div class="hv-controls">
     ${btn('reset','回到片头','reset')}${btn('prev','上一个镜头','prev')}${btn('play','播放','play',icon('pause'))}${btn('next','下一个镜头','next')}
@@ -121,6 +119,7 @@ function mount(root,opt){
     ${btn('full','全屏预览（F）','full')}
    </div>
   </section>
+  ${hasText?`<div class="hv-divider" data-id="divider" role="separator" aria-label="调整画面与口播稿宽度" aria-orientation="vertical" aria-valuemin="28" aria-valuemax="72" aria-valuenow="50" tabindex="0"></div>`:''}
   <div class="hv-stack">
  <section class="hv-edit" aria-label="镜头时间轴">
   <div class="hv-timeline"><div data-id="scroll" class="hv-scroll">
@@ -130,7 +129,7 @@ function mount(root,opt){
   </div></div>
   <output class="hv-hover-time" data-id="hoverTime" aria-hidden="true" hidden></output></div>
  </section>
-  ${hasText?`<aside class="hv-copy"><div class="hv-copyhead">${icon('text')}<strong>口播稿</strong><span data-id="cueCount"></span>${btn('locate','定位当前句','locate')}</div><div class="hv-lines" data-id="lines" aria-label="完整口播稿"></div></aside>`:''}
+  ${hasText?`<aside class="hv-copy"><div class="hv-lines" data-id="lines" aria-label="完整口播稿"></div></aside>`:''}
   </div>
  </div>
  <div class="hv-toast" data-id="notice" role="status" hidden></div>`);
@@ -165,7 +164,6 @@ function mount(root,opt){
    lines.scrollTop=Math.max(0,y-(h-b.offsetHeight)*.35)
  }
  if(lines){
-  el('locate').onclick=()=>{manualUntil=0;centerSentence(true)};
   for(const event of ['wheel','touchmove'])lines.addEventListener(event,()=>manualUntil=Date.now()+3200,{passive:true})
  }
  function update(t,running=playing,force=false){
@@ -191,7 +189,7 @@ function mount(root,opt){
   }
   if(lines&&(spoken!==j||force)){
    sentences[spoken]?.removeAttribute('aria-current');spoken=j;
-   sentences[j].setAttribute('aria-current','true');el('cueCount').textContent=(j+1)+' / '+cues.length;
+   sentences[j].setAttribute('aria-current','true');
    centerSentence(force)
   }
   if(!drag&&zoom>1&&(force||(running&&!browsingTimeline))){
@@ -328,7 +326,62 @@ function mount(root,opt){
  el('prev').onclick=()=>jump(current-1);el('next').onclick=()=>jump(current+1);
  el('reset').onclick=()=>{if(playing)toggle();go(0)};
  play.onclick=()=>{if(ready)toggle()};
+ if(hasText){
+  const divider=el('divider'),deck=el('deck'),stage=el('stage');
+  let resizeDrag=null;
+  const splitPercent=()=>stage.offsetWidth/deck.clientWidth*100;
+  function setSplit(percent){
+   const width=clamp(percent,28,72);
+   deck.style.setProperty('--hv-stage-width',width+'%');
+   divider.setAttribute('aria-valuenow',Math.round(width));
+  }
+  divider.addEventListener('pointerdown',event=>{
+   if(event.button!==0||resizeDrag)return;
+   resizeDrag={id:event.pointerId,startX:event.clientX,startWidth:splitPercent()};
+   divider.setPointerCapture(event.pointerId);
+   divider.focus({preventScroll:true});
+   deck.classList.add('hv-resizing');
+  });
+  divider.addEventListener('pointermove',event=>{
+   if(resizeDrag?.id!==event.pointerId)return;
+   setSplit(resizeDrag.startWidth+(event.clientX-resizeDrag.startX)/deck.clientWidth*100);
+  });
+  divider.addEventListener('lostpointercapture',()=>{
+   resizeDrag=null;
+   deck.classList.remove('hv-resizing');
+  });
+  divider.addEventListener('keydown',event=>{
+   const adjustments={ArrowLeft:splitPercent()-3,ArrowRight:splitPercent()+3,Home:28,End:72};
+   if(!Object.hasOwn(adjustments,event.key))return;
+   event.preventDefault();
+   event.stopPropagation();
+   setSplit(adjustments[event.key]);
+  });
+  new ResizeObserver(()=>{
+   if(divider.offsetWidth)divider.setAttribute('aria-valuenow',Math.round(splitPercent()));
+  }).observe(stage);
+ }
  const picture=frame.querySelector('canvas,video');
+ // Use intrinsic dimensions so resizing the preview never changes the film orientation.
+ const isVideo=picture?.localName==='video';
+ let lastRatio;
+ function fitPreview(){
+  const w=isVideo?picture.videoWidth:picture?.width;
+  const h=isVideo?picture.videoHeight:picture?.height;
+  const ratio=w>0&&h>0?w/h:Number(opt.aspectRatio);
+  const next=Number.isFinite(ratio)&&ratio>0?ratio:16/9;
+  if(next===lastRatio)return;
+  lastRatio=next;
+  root.style.setProperty('--hv-ratio',String(next));
+  root.classList.toggle('hv-portrait',next<1);
+ }
+ fitPreview();
+ if(isVideo){
+  picture.addEventListener('loadedmetadata',fitPreview);
+  picture.addEventListener('resize',fitPreview);
+ }else if(picture && typeof MutationObserver!=='undefined'){
+  new MutationObserver(fitPreview).observe(picture,{attributes:true,attributeFilter:['width','height']});
+ }
  if(picture){
   let pictureScale=1,offsetX=0,offsetY=0,gestureStart=1,pan=null,suppressClick=false;
   const reset=document.createElement('button');
