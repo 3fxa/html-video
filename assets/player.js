@@ -62,7 +62,7 @@ function controlsTemplate(duration){
 }
 function timelineTemplate(){
  return `<section class="hv-edit" data-id="edit" aria-label="镜头时间轴">
-  <div class="hv-strip-handle hv-height-handle" data-id="stripHandle" role="separator" tabindex="0"
+  <div class="hv-strip-handle hv-height-handle hv-panel-handle" data-id="stripHandle" role="separator" tabindex="0"
    aria-label="调整镜头缩略图高度" aria-orientation="horizontal" aria-valuemin="48" aria-valuemax="280"
    title="上下拖动调整缩略图高度"></div>
   <div class="hv-timeline"><div data-id="scroll" class="hv-scroll">
@@ -73,13 +73,13 @@ function timelineTemplate(){
  </section>`;
 }
 const transcriptTemplate='<aside class="hv-copy"><div class="hv-lines" data-id="lines" aria-label="完整口播稿"></div></aside>';
-const dividerTemplate='<div class="hv-divider" data-id="divider" role="separator" aria-label="调整画面与口播稿宽度" aria-orientation="vertical" aria-valuemin="28" aria-valuemax="72" aria-valuenow="50" tabindex="0"></div>';
+const dividerTemplate='<div class="hv-divider hv-panel-handle" data-id="divider" role="separator" aria-label="调整画面与口播稿宽度" aria-orientation="vertical" aria-valuemin="28" aria-valuemax="72" aria-valuenow="50" tabindex="0"></div>';
 function previewTemplate(duration,hasText,canExport){
  return `${headerTemplate(canExport)}
  <div class="hv-deck" data-id="deck">
   <section class="hv-left">
    <div class="hv-stage" data-id="stage"></div>
-   ${hasText?`<div class="hv-stage-handle hv-height-handle" data-id="stageHandle" role="separator" tabindex="0"
+   ${hasText?`<div class="hv-stage-handle hv-height-handle hv-panel-handle" data-id="stageHandle" role="separator" tabindex="0"
     aria-label="调整预览画面高度" aria-orientation="horizontal" title="上下拖动调整画面高度"></div>`:''}
    ${controlsTemplate(duration)}
   </section>

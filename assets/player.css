@@ -86,7 +86,11 @@
 .hv-progress::-moz-range-progress{height:4px;border-radius:999px;background:var(--accent)}
 .hv-stack{display:flex;flex:1;flex-direction:column;min-height:0;min-width:0}
 .hv-copy{display:flex;flex-direction:column;min-height:0;flex:1}
+.hv-panel-handle{place-items:center;touch-action:none;user-select:none}
+.hv-panel-handle::before{content:"";width:36px;height:3px;border-radius:3px;background:#6b7381}
+.hv-panel-handle:is(:hover,:focus-visible,:active)::before{background:var(--accent)}
 .hv-divider{display:none}
+.hv-divider::before{width:3px;height:36px}
 /* Keep controls and the proportional timeline at full width on narrow panels. */
 .hvp.hv-portrait:not(.hv-silent):not(:fullscreen) .hv-deck{
  display:grid;grid-template-areas:"stage divider copy" "controls controls controls" "timeline timeline timeline";
@@ -95,22 +99,17 @@
 }
 .hvp.hv-portrait:not(.hv-silent):not(:fullscreen) :is(.hv-left,.hv-stack){display:contents}
 .hvp.hv-portrait:not(.hv-silent):not(:fullscreen) .hv-divider{
- display:grid;grid-area:divider;place-items:center;cursor:col-resize;touch-action:none;
+ display:grid;grid-area:divider;cursor:col-resize;
 }
-.hv-divider::before{content:"";width:1px;height:100%;background:#3b3f47}
-.hv-divider:is(:hover,:focus-visible,:active)::before{width:2px;background:var(--accent)}
 .hv-portrait .hv-stage{grid-area:stage}
 .hv-portrait .hv-copy{grid-area:copy;min-width:0}
 .hv-portrait .hv-controls{grid-area:controls}
 .hv-height-handle{
- display:grid;place-items:center;flex:0 0 12px;height:12px;cursor:ns-resize;
- touch-action:none;user-select:none
+ display:grid;flex:0 0 12px;height:12px;cursor:ns-resize
 }
 .hvp:is(.hv-portrait,:fullscreen) .hv-stage-handle{display:none}
 .hvp:not(.hv-portrait) .hv-edit{display:flex;flex-direction:column}
 .hvp:not(.hv-portrait) .hv-strip-handle{order:1}
-.hv-height-handle::before{content:"";width:36px;height:3px;border-radius:3px;background:#6b7381}
-.hv-height-handle:is(:hover,:focus-visible,:active)::before{background:var(--accent)}
 .hv-edit{grid-area:timeline}
 @media(max-width:560px){
  .hv-portrait .hv-copy{--space:8px}
