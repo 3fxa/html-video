@@ -8,7 +8,7 @@ description: 制作或改造 HTML 视频播放器。适用于横竖屏预览、�
 用项目已有的影片时钟、字体和素材。交付时默认在 Codex 右侧打开 `localhost` 预览，优先复用同一项目的端口和页面路径。
 
 ```sh
-python3 scripts/preview.py /path/to/project --entry video.html --port 8765
+python3 scripts/preview.py /path/to/project/video.html --port 8765
 ```
 
 保存项目文件后，打开的预览自动刷新并恢复进度和倍速。横竖屏可用同一端口下的不同页面。MP4 仍从预览页点击导出。保留独立的纯画面渲染入口。
