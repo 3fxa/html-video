@@ -14,7 +14,7 @@
 .hvp :focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .hvp button:disabled{cursor:wait;opacity:.6}
 .hvp svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.hv-head,.hv-controls,.hv-speed{display:flex;align-items:center}
+.hv-head,.hv-controls{display:flex;align-items:center}
 .hv-head{gap:9px}
 .hvp strong{font-weight:600}
 .hv-head{padding:0 var(--space);height:var(--header);flex:none}
@@ -35,15 +35,22 @@
 .hv-frame.hv-picture-zoomed:active{cursor:grabbing}
 .hvp .hv-picture-reset{position:absolute;right:12px;top:12px;z-index:2;padding:6px 11px;background:#101d30dd;color:#fff;font-size:12px;box-shadow:0 2px 8px #0005}
 .hvp .hv-picture-reset[hidden]{display:none}
-.hv-controls{height:var(--controls);flex:none;padding:0 var(--space);gap:clamp(3px,.65vw,10px)}
+.hv-controls{position:relative;z-index:2;height:var(--controls);flex:none;padding:0 var(--space);gap:clamp(3px,.65vw,10px)}
 .hv-controls time{color:var(--muted);white-space:nowrap;font-size:13px;margin-left:6px;word-spacing:3px}
 .hv-controls b{color:#f1f6ff;font-weight:500}
 .hv-controls [data-id=play]{width:34px;height:34px;border-radius:50%;background:#f0f5ff;color:#131e31}
 .hv-controls [data-id=play]:hover{background:#c2deff;color:#061930}
 .hv-controls .hv-play{fill:currentColor}.hv-controls .hv-pause{stroke-width:4;display:none}
 .is-playing .hv-controls .hv-pause{display:block}.is-playing .hv-controls .hv-play{display:none}
-.hv-speed{margin-left:auto;margin-right:10px;color:var(--muted);font-size:12px;min-width:0}
-.hv-speedscale{position:relative;width:clamp(180px,37vw,390px);height:40px;max-width:100%}
+.hv-speed{margin-left:auto;flex:none}
+.hvp [data-id=speedButton]{min-width:62px;padding-inline:8px;font-size:12px;font-weight:600}
+.hvp [data-id=speedButton][aria-expanded=true]{background:#34373c;color:#f4f7fc}
+.hv-speed-panel{
+ position:absolute;bottom:calc(100% + 4px);right:var(--space);
+ width:min(280px,calc(100% - var(--space)*2));padding:20px 19px 7px;
+ border:1px solid #444a55;border-radius:9px;background:#252830;box-shadow:0 6px 22px #0006;
+}
+.hv-speedscale{position:relative;height:40px}
 .hvp .hv-speedscale input[type=range]{display:block;width:100%;height:22px;position:relative;z-index:1}
 .hv-stops{position:absolute;inset:11px 6.5px 0}
 .hv-stops i{position:absolute;top:4px;height:2px;width:1px;background:#555962;pointer-events:none}
@@ -57,7 +64,7 @@
  color:#fff;background:#33373f;font-size:12px;font-weight:500;white-space:nowrap;
  border-radius:5px;padding:3px 8px;box-shadow:0 2px 8px #0004
 }
-.hv-speed output{top:-24px;opacity:0;transition:opacity .1s}
+.hv-speed output{top:-20px;opacity:0;transition:opacity .1s}
 .hv-speedscale input:is(:active,:focus-visible)~output,.hv-speedscale:hover output{opacity:1}
 .hv-hover-time{top:-4px}
 .hv-timeline{position:relative}
@@ -134,15 +141,7 @@
  .hv-controls button{min-width:26px;padding:3px}
  .hv-controls time{margin-left:2px;font-size:11px;word-spacing:0}
  .hv-controls [data-id=play]{width:28px;height:28px}
- .hv-speedscale{width:clamp(120px,32vw,170px)}
  .hv-lines button{font-size:13px}
-}
-@media(max-width:410px){
- .hvp{--controls:78px}
- .hv-controls{flex-wrap:wrap;justify-content:center}
- .hv-controls time{margin-left:auto;margin-right:8px}
- .hv-speed{order:9;flex:0 0 100%;margin:0;padding:0 7px}
- .hv-speedscale{width:100%}
 }
 @media(max-height:500px){
  .hvp{--header:38px;--strip:30px}

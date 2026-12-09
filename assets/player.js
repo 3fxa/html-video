@@ -49,11 +49,16 @@ function controlsTemplate(duration){
   ${btn('play','播放','play',icon('pause'))}
   ${btn('next','下一个镜头','next')}
   <time><b data-id="clock">00:00</b> / ${clock(duration)}</time>
-  <div class="hv-speed"><div class="hv-speedscale">
-   <input type="range" aria-label="播放与导出倍速" data-id="rate" min="0" max="100" step=".25" value="0">
-   <div class="hv-stops" data-id="stops"></div>
-   <output data-id="value"></output>
-  </div></div>
+  <div class="hv-speed" data-id="speed">
+   <button type="button" data-id="speedButton" aria-expanded="false">1 倍速</button>
+   <div class="hv-speed-panel" data-id="speedPanel" role="group" aria-label="选择倍速" hidden>
+    <div class="hv-speedscale">
+     <input type="range" aria-label="播放与导出倍速" data-id="rate" min="0" max="100" step=".25" value="0">
+     <div class="hv-stops" data-id="stops"></div>
+     <output data-id="value"></output>
+    </div>
+   </div>
+  </div>
   ${btn('full','全屏预览（F）','full')}
  </div>`;
 }
@@ -118,6 +123,7 @@ function mount(root,opt){
  }
  el('title').textContent=title;el('stage').append(frame);frame.classList.add('hv-frame');
  const play=el('play'),save=el('save'),rateInput=el('rate');
+ const speed=el('speed'),speedButton=el('speedButton'),speedPanel=el('speedPanel');
  play.disabled=true;
  if(save)save.disabled=true;
  const posters=[];
@@ -190,6 +196,7 @@ function mount(root,opt){
   rateInput.value=String(stop.x);
   if(rateIndex===idx)return;
   rateIndex=idx;rate=stop.rate;
+  speedButton.textContent=rate+' 倍速';
   rateInput.style.setProperty('--fill',stop.x+'%');
   el('value').style.left='calc(' + stop.x + '% + ' + (6.5 - stop.x * .13) + 'px)';
   el('value').textContent=rateLabel(rate);rateInput.setAttribute('aria-valuetext',rateLabel(rate));
@@ -307,6 +314,25 @@ function mount(root,opt){
   const n={ArrowLeft:time-1,ArrowRight:time+1,Home:0,End:D}[e.key];
   if(n!==undefined){e.preventDefault();e.stopPropagation();go(n)}
  };
+ function setSpeedPanel(open,returnFocus=false){
+  speedPanel.hidden=!open;
+  speedButton.setAttribute('aria-expanded',String(open));
+  if(open)rateInput.focus({preventScroll:true});
+  else if(returnFocus)speedButton.focus({preventScroll:true});
+  wake();
+ }
+ speedButton.onclick=()=>setSpeedPanel(speedPanel.hidden);
+ speed.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||speedPanel.hidden)return;
+  event.preventDefault();
+  setSpeedPanel(false,true);
+ });
+ speed.addEventListener('focusout',event=>{
+  if(!speedPanel.hidden&&event.relatedTarget&&!speed.contains(event.relatedTarget))setSpeedPanel(false);
+ });
+ document.addEventListener('pointerdown',event=>{
+  if(!speedPanel.hidden&&!speed.contains(event.target))setSpeedPanel(false);
+ });
  rateInput.oninput=changeRate;
  const savedStop=rateStops.findIndex(stop=>stop.rate===saved?.rate);
  setStop(Math.max(0,savedStop));
@@ -427,14 +453,14 @@ function mount(root,opt){
  }
  function wake(){
   root.classList.remove('hv-quiet');clearTimeout(quietTimer);
-  if(document.fullscreenElement===root&&playing)quietTimer=setTimeout(()=>root.classList.add('hv-quiet'),2300)
+  if(document.fullscreenElement===root&&playing&&speedPanel.hidden)quietTimer=setTimeout(()=>root.classList.add('hv-quiet'),2300)
  }
  async function full(){
   try{if(document.fullscreenElement)await document.exitFullscreen();else await root.requestFullscreen();wake()}
   catch{message('当前窗口不支持全屏预览。',3000)}
  }
  el('full').onclick=full;root.addEventListener('pointermove',wake);
- document.addEventListener('fullscreenchange',()=>{wake();drawRuler();centerSentence(true)});
+ document.addEventListener('fullscreenchange',()=>{setSpeedPanel(false);drawRuler();centerSentence(true)});
  document.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||!ready)return;
   const node=e.target;
