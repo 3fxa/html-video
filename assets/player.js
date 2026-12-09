@@ -11,7 +11,7 @@ const icons={
  reset:'M4 9a8 8 0 1 1 0 6m0-11v5h5',hide:'M5 5h14v14H5zM14 5v14'
 };
 const icon=k=>'<svg class="hv-'+k+'" viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'"/></svg>';
-const btn=(id,name,k,txt='')=>'<button type="button" data-id="'+id+'" title="'+name+'" aria-label="'+name+'">'+icon(k)+txt+'</button>';
+const btn=(id,name,k,txt='')=>'<button type="button" data-id="'+id+'" aria-label="'+name+'">'+icon(k)+txt+'</button>';
 // Navigation follows editorial scenes. Never mutate the raw rendering cues.
 function groupShots(parts){
  const grouped=[];
@@ -47,7 +47,7 @@ function controlsTemplate(duration){
   ${btn('reset','回到片头','reset')}
   <time><b data-id="clock">00:00</b> / ${clock(duration)}</time>
   <div class="hv-speed" data-id="speed">
-   <button type="button" data-id="speedButton" aria-expanded="false" title="播放与导出倍速">1×</button>
+   <button type="button" data-id="speedButton" aria-expanded="false">1×</button>
    <div class="hv-speed-panel" data-id="speedPanel" role="group" aria-label="选择倍速" hidden>
     <div class="hv-speedscale">
      <input type="range" aria-label="播放与导出倍速" data-id="rate" min="0" max="100" step=".25" value="0">
@@ -63,8 +63,7 @@ function controlsTemplate(duration){
 function timelineTemplate(){
  return `<section class="hv-edit" data-id="edit" aria-label="镜头时间轴">
   <div class="hv-strip-handle hv-height-handle hv-panel-handle" data-id="stripHandle" role="separator" tabindex="0"
-   aria-label="调整镜头缩略图高度" aria-orientation="horizontal" aria-valuemin="48" aria-valuemax="280"
-   title="上下拖动调整缩略图高度"></div>
+   aria-label="调整镜头缩略图高度" aria-orientation="horizontal" aria-valuemin="48" aria-valuemax="280"></div>
   <div class="hv-timeline"><div data-id="scroll" class="hv-scroll">
    <div data-id="track" class="hv-track" role="group" aria-label="镜头缩略图，按加号或减号缩放" tabindex="0">
     <div class="hv-clips" data-id="clips"></div><i class="hv-mark" data-id="mark" aria-hidden="true"></i>
@@ -80,7 +79,7 @@ function previewTemplate(duration,hasText,canExport){
   <section class="hv-left">
    <div class="hv-stage" data-id="stage"></div>
    ${hasText?`<div class="hv-stage-handle hv-height-handle hv-panel-handle" data-id="stageHandle" role="separator" tabindex="0"
-    aria-label="调整预览画面高度" aria-orientation="horizontal" title="上下拖动调整画面高度"></div>`:''}
+    aria-label="调整预览画面高度" aria-orientation="horizontal"></div>`:''}
    ${controlsTemplate(duration)}
   </section>
   ${hasText?dividerTemplate:''}
@@ -160,7 +159,6 @@ function mount(root,opt){
   const i=indexAt(shots,time),j=indexAt(cues,time);
   if(playing!==running||force){
    playing=running;root.classList.toggle('is-playing',playing);wake();
-   frame.title=playing?'点击暂停（空格）':'点击播放（空格）';
   }
   mark.hidden=time<=0||time>=D;
   mark.style.left=(100*time/D)+'%';
@@ -210,6 +208,7 @@ function mount(root,opt){
   if(rateIndex===idx)return;
   rateIndex=idx;rate=stop.rate;
   speedButton.textContent=rateLabel(rate);
+  speedButton.setAttribute('aria-label','播放与导出倍速 '+rateLabel(rate));
   rateInput.style.setProperty('--fill',stop.x+'%');
   el('value').style.left='calc(' + stop.x + '% + ' + (6.5 - stop.x * .13) + 'px)';
   el('value').textContent=rateLabel(rate);rateInput.setAttribute('aria-valuetext',rateLabel(rate));
@@ -217,8 +216,7 @@ function mount(root,opt){
   if(save){
    const estimate=clock(Math.round(D/rate));
    el('estimate').textContent=estimate;
-   save.title='按 '+rateLabel(rate)+' 导出整片 · '+estimate;
-   save.setAttribute('aria-label',save.title);
+   save.setAttribute('aria-label','按 '+rateLabel(rate)+' 导出整片 · '+estimate);
   }
   opt.rate(rate);
   rememberPlayback(true);
@@ -230,7 +228,7 @@ function mount(root,opt){
   const tick=document.createElement(major?'button':'i');
   tick.style.left=stop.x+'%';
   if(major){
-   tick.type='button';tick.textContent=stop.rate+'×';tick.title='切换到 '+stop.rate+' 倍速';
+   tick.type='button';tick.textContent=stop.rate+'×';
    tick.onclick=()=>{
     setStop(index);
     confirmRate();
