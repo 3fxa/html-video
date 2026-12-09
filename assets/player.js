@@ -62,6 +62,9 @@ function controlsTemplate(duration){
 }
 function timelineTemplate(){
  return `<section class="hv-edit" aria-label="镜头时间轴">
+  <div class="hv-strip-handle" data-id="stripHandle" role="separator" tabindex="0"
+   aria-label="调整镜头缩略图高度" aria-orientation="horizontal" aria-valuemin="48" aria-valuemax="280"
+   title="上下拖动调整缩略图高度"></div>
   <div class="hv-timeline"><div data-id="scroll" class="hv-scroll">
    <div data-id="track" class="hv-track" role="group" aria-label="镜头缩略图，按加号或减号缩放" tabindex="0">
     <div class="hv-clips" data-id="clips"></div><i class="hv-mark" data-id="mark"></i>
@@ -376,6 +379,35 @@ function mount(root,opt){
    if(divider.offsetWidth)divider.setAttribute('aria-valuenow',Math.round(splitPercent()));
   }).observe(stage);
  }
+ const stripHandle=el('stripHandle'),strip=el('clips');
+ let stripDrag=null;
+ function setStripHeight(height){
+  root.style.setProperty('--hv-thumb-height',Math.round(height)+'px');
+ }
+ stripHandle.addEventListener('pointerdown',event=>{
+  if(event.button!==0||stripDrag)return;
+  stripDrag={id:event.pointerId,y:event.clientY,height:strip.offsetHeight};
+  stripHandle.setPointerCapture(event.pointerId);
+  stripHandle.focus({preventScroll:true});
+ });
+ stripHandle.addEventListener('pointermove',event=>{
+  if(stripDrag?.id!==event.pointerId)return;
+  setStripHeight(stripDrag.height+stripDrag.y-event.clientY);
+ });
+ stripHandle.addEventListener('lostpointercapture',()=>{stripDrag=null});
+ stripHandle.addEventListener('keydown',event=>{
+  const height={ArrowUp:strip.offsetHeight+12,ArrowDown:strip.offsetHeight-12,Home:48,End:280}[event.key];
+  if(height===undefined)return;
+  event.preventDefault();
+  event.stopPropagation();
+  setStripHeight(height);
+ });
+ new ResizeObserver(()=>{
+  if(!stripHandle.offsetHeight)return;
+  stripHandle.setAttribute('aria-valuemax',Math.max(48,Math.min(280,Math.floor(root.clientHeight*.4))));
+  stripHandle.setAttribute('aria-valuenow',strip.offsetHeight);
+  stripHandle.setAttribute('aria-valuetext',strip.offsetHeight+' 像素');
+ }).observe(strip);
  const picture=frame.querySelector('canvas,video');
  // Use intrinsic dimensions so resizing the preview never changes the film orientation.
  const isVideo=picture?.localName==='video';

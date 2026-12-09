@@ -98,7 +98,13 @@
 .hv-portrait .hv-stage{grid-area:stage}
 .hv-portrait .hv-copy{grid-area:copy;min-width:0}
 .hv-portrait .hv-controls{grid-area:controls}
-.hv-portrait .hv-edit{grid-area:timeline}
+.hv-portrait .hv-strip-handle{display:none}
+.hv-portrait .hv-strip-handle{
+ display:grid;place-items:center;height:13px;cursor:ns-resize;touch-action:none
+}
+.hv-strip-handle::before{content:"";width:36px;height:3px;border-radius:3px;background:#6b7381}
+.hv-strip-handle:is(:hover,:focus-visible,:active)::before{background:var(--accent)}
+.hv-edit{grid-area:timeline}
 @media(max-width:560px){
  .hv-portrait .hv-copy{--space:8px}
 }
@@ -135,7 +141,7 @@
 }
 .hv-clips button:focus-visible{z-index:1}
 .hvp.hv-portrait{--strip:clamp(68px,12dvh,112px)}
-.hv-portrait .hv-clips{height:var(--strip)}
+.hv-portrait .hv-clips{height:clamp(48px,var(--hv-thumb-height,var(--strip)),min(280px,40dvh))}
 .hv-portrait .hv-clips button{background:#252930;background-clip:content-box}
 .hv-portrait .hv-clips button img{object-fit:contain;object-position:center;opacity:.84}
 .hv-portrait .hv-clips button:is(:hover,[aria-current]) img{opacity:1}
