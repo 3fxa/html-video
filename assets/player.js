@@ -98,6 +98,14 @@ function mount(root,opt){
  const {frame,title,duration:D,cues=[]}=opt,shots=groupShots(opt.shots);
  if(!shots.length||shots.some(s=>!(s.end>s.start)))throw Error('需要有效的镜头起止时间');
  const hasText=!!cues.length;
+ const storageKey='html-video:playback:'+ (opt.storageKey??window.location?.pathname+'#'+(root.id||'player'));
+ let storage,saved;
+ try {
+  storage=window.localStorage;
+  saved=JSON.parse(storage.getItem(storageKey));
+ } catch {}
+ const startTime=Number.isFinite(opt.startTime)?opt.startTime:saved?.time;
+ const initialTime=Number.isFinite(startTime)?clamp(startTime,0,D):0;
  root.classList.add('hvp');if(!hasText)root.classList.add('hv-silent');
  root.insertAdjacentHTML('beforeend',`
  <header class="hv-head">
@@ -136,7 +144,21 @@ function mount(root,opt){
  const el=k=>root.querySelector('[data-id="'+k+'"]');
  const {seek,toggle}=opt,scroll=el('scroll'),track=el('track'),ruler=el('ruler'),lines=el('lines');
  let time=0,playing=false,ready=false,current=-1,spoken=-1,zoom=1,rate=1,drag=null,manualUntil=0,quietTimer,noticeTimer,downloadURL,saving=false;
- let browsingTimeline=false;
+ let browsingTimeline=false,lastSave=0,lastSaved;
+ function rememberPlayback(force=false){
+  if(!ready||!storage)return;
+  const now=Date.now();
+  if(!force&&now-lastSave<750)return;
+  const value=JSON.stringify({time:Math.round(time*100)/100,rate});
+  if(value===lastSaved)return;
+  try {
+   storage.setItem(storageKey,value);
+   lastSave=now;
+   lastSaved=value;
+  } catch {
+   storage=null;
+  }
+ }
  el('title').textContent=title;el('stage').append(frame);frame.classList.add('hv-frame');
  const play=el('play'),save=el('save'),rateInput=el('rate');
  play.disabled=save.disabled=true;
@@ -197,6 +219,7 @@ function mount(root,opt){
    if(x<scroll.scrollLeft||x>scroll.scrollLeft+scroll.clientWidth-2)
     scroll.scrollLeft=Math.max(0,x-scroll.clientWidth*.24)
   }
+  rememberPlayback(force||!running);
  }
  function go(t){
   if(!ready)return;
@@ -216,7 +239,8 @@ function mount(root,opt){
   for(const {button,index} of anchors)button.setAttribute('aria-pressed',String(idx===index));
   save.title='按 '+rateLabel(rate)+' 导出整片 · '+clock(Math.round(D/rate));
   save.setAttribute('aria-label',save.title);
-  opt.rate(rate)
+  opt.rate(rate);
+  rememberPlayback(true);
  }
  function setStop(idx){rateInput.value=String(rateStops[clamp(idx,0,22)].x);changeRate()}
  const anchors=[];
@@ -322,7 +346,9 @@ function mount(root,opt){
   const n={ArrowLeft:time-1,ArrowRight:time+1,Home:0,End:D}[e.key];
   if(n!==undefined){e.preventDefault();e.stopPropagation();go(n)}
  };
- rateInput.oninput=changeRate;changeRate();
+ rateInput.oninput=changeRate;
+ const savedStop=rateStops.findIndex(stop=>stop.rate===saved?.rate);
+ setStop(Math.max(0,savedStop));
  el('prev').onclick=()=>jump(current-1);el('next').onclick=()=>jump(current+1);
  el('reset').onclick=()=>{if(playing)toggle();go(0)};
  play.onclick=()=>{if(ready)toggle()};
@@ -473,7 +499,22 @@ function mount(root,opt){
  };
  new ResizeObserver(()=>{drawRuler();centerSentence(true)}).observe(scroll);
  update(0,false,true);drawRuler();
- return {ready(){ready=true;play.disabled=save.disabled=false},update,seek:go,zoom:scale}
+ window.addEventListener?.('pagehide',()=>rememberPlayback(true));
+ document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden')rememberPlayback(true);
+ });
+ return {
+  initialTime,
+  ready(positionedAt){
+   if(ready)return;
+   ready=true;
+   play.disabled=save.disabled=false;
+   if(Number.isFinite(positionedAt))update(positionedAt,false,true);
+   else if(initialTime>0)go(initialTime);
+   else rememberPlayback(true);
+  },
+  update,seek:go,zoom:scale
+ }
 }
 window.HVP={mount,packedExport,groupShots};
 })();
