@@ -50,7 +50,7 @@ function controlsTemplate(duration){
   ${btn('next','下一个镜头','next')}
   <time><b data-id="clock">00:00</b> / ${clock(duration)}</time>
   <div class="hv-speed" data-id="speed">
-   <button type="button" data-id="speedButton" aria-expanded="false">1 倍速</button>
+   <button type="button" data-id="speedButton" aria-expanded="false" title="播放与导出倍速">1×</button>
    <div class="hv-speed-panel" data-id="speedPanel" role="group" aria-label="选择倍速" hidden>
     <div class="hv-speedscale">
      <input type="range" aria-label="播放与导出倍速" data-id="rate" min="0" max="100" step=".25" value="0">
@@ -196,7 +196,7 @@ function mount(root,opt){
   rateInput.value=String(stop.x);
   if(rateIndex===idx)return;
   rateIndex=idx;rate=stop.rate;
-  speedButton.textContent=rate+' 倍速';
+  speedButton.textContent=rateLabel(rate);
   rateInput.style.setProperty('--fill',stop.x+'%');
   el('value').style.left='calc(' + stop.x + '% + ' + (6.5 - stop.x * .13) + 'px)';
   el('value').textContent=rateLabel(rate);rateInput.setAttribute('aria-valuetext',rateLabel(rate));
