@@ -94,8 +94,6 @@
 .hv-portrait .hv-edit{grid-area:timeline}
 @media(max-width:560px){
  .hv-portrait .hv-copy{--space:8px}
- .hv-portrait .hv-lines button{position:relative}
- .hv-portrait .hv-lines time{position:absolute;right:5px;top:-5px;background:var(--ground);padding-inline:3px;line-height:1.2}
 }
 .hv-silent .hv-left,.hvp:fullscreen .hv-left{flex:1}
 .hv-silent .hv-stack{flex:none}
@@ -108,7 +106,8 @@
 }
 .hv-lines button:hover{background:#ffffff06;color:#eee}
 .hv-lines time{font-size:11px;flex:none;color:var(--muted);white-space:nowrap;visibility:hidden}
-.hv-lines button:is(:hover,:focus-visible) time{visibility:visible}
+.hv-lines button:is(:hover,:focus-visible) time,
+.is-playing .hv-lines button[aria-current] time{visibility:visible}
 .hv-lines button[aria-current]{color:var(--accent);font-weight:500}
 .hv-edit{padding:0 var(--space) 5px;flex:none;min-width:0;user-select:none}
 .hv-scroll{overflow-x:auto;overflow-y:hidden;position:relative;padding:0 0 3px}
