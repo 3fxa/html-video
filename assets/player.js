@@ -65,11 +65,10 @@ function controlsTemplate(duration){
   </div>
  </div>`;
 }
-function timelineTemplate(duration){
+function timelineTemplate(){
  return `<section class="hv-edit" aria-label="镜头时间轴">
   <div class="hv-timeline"><div data-id="scroll" class="hv-scroll">
-   <div data-id="track" class="hv-track">
-    <div data-id="ruler" class="hv-ruler" role="slider" aria-label="播放位置，按加号或减号缩放" tabindex="0" aria-valuemin="0" aria-valuemax="${duration}"></div>
+   <div data-id="track" class="hv-track" role="group" aria-label="镜头缩略图，按加号或减号缩放" tabindex="0">
     <div class="hv-clips" data-id="clips"></div><i class="hv-mark" data-id="mark"></i>
    </div>
   </div><output class="hv-hover-time" data-id="hoverTime" aria-hidden="true" hidden></output></div>
@@ -86,7 +85,7 @@ function previewTemplate(duration,hasText,canExport){
   </section>
   ${hasText?dividerTemplate:''}
   <div class="hv-stack">
-   ${timelineTemplate(duration)}
+   ${timelineTemplate()}
    ${hasText?transcriptTemplate:''}
   </div>
  </div>
@@ -107,7 +106,7 @@ function mount(root,opt){
  root.classList.add('hvp');if(!hasText)root.classList.add('hv-silent');
  root.insertAdjacentHTML('beforeend',previewTemplate(D,hasText,typeof opt.exportVideo==='function'));
  const el=k=>root.querySelector('[data-id="'+k+'"]');
- const {seek,toggle}=opt,scroll=el('scroll'),track=el('track'),ruler=el('ruler'),lines=el('lines');
+ const {seek,toggle}=opt,scroll=el('scroll'),track=el('track'),lines=el('lines');
  let time=0,playing=false,ready=false,current=-1,spoken=-1,zoom=1,rate=1,drag=null,manualUntil=0,quietTimer,noticeTimer,downloadURL,saving=false;
  let browsingTimeline=false,lastSave=0,lastSaved;
  function rememberPlayback(force=false){
@@ -175,7 +174,6 @@ function mount(root,opt){
   progress.style.setProperty('--fill',(100*time/D)+'%');
   progress.setAttribute('aria-valuetext',code+' / '+clock(D));
   if(el('clock').textContent!==code)el('clock').textContent=code;
-  ruler.setAttribute('aria-valuenow',time.toFixed(2));ruler.setAttribute('aria-valuetext',code);
   if(current!==i||force){
    clips[current]?.removeAttribute('aria-current');current=i;clips[i].setAttribute('aria-current','true');
   }
@@ -239,23 +237,6 @@ function mount(root,opt){
   const key={ArrowLeft:rateIndex-1,ArrowDown:rateIndex-1,ArrowRight:rateIndex+1,ArrowUp:rateIndex+1,Home:0,End:22,PageDown:rateIndex-5,PageUp:rateIndex+5}[e.key];
   if(key!==undefined){e.preventDefault();e.stopPropagation();setStop(key)}
  };
- function drawRuler(){
-  const width=track.clientWidth;if(!width)return;
-  ruler.replaceChildren();
-  const pixelsPerSecond=width/D;
-  const ticks=[1,2,5,10,15,20,30,45,60,90,120,180,300,600,1200,3600];
-  const step=ticks.find(seconds=>seconds*pixelsPerSecond>=52)??Math.ceil(52/pixelsPerSecond);
-  for(let t=0;t<D;t+=step){
-   const tick=document.createElement('i');
-   tick.style.left=(100*t/D)+'%';
-   if((D-t)*pixelsPerSecond>38)tick.textContent=clock(t);
-   ruler.append(tick);
-  }
-  const thumbnailHeight=el('clips').clientHeight;
-  shots.forEach((s,i)=>{
-   clips[i].classList.toggle('hv-wide',(s.end-s.start)*pixelsPerSecond>thumbnailHeight*2.2);
-  })
- }
  function scale(z,anchor){
   const viewportWidth=scroll.clientWidth,trackWidth=track.clientWidth;
   if(!viewportWidth||!trackWidth)return;
@@ -265,7 +246,6 @@ function mount(root,opt){
   track.style.setProperty('--thumb-scale',Math.min(2.5,zoom));
   const newWidth=track.clientWidth;
   scroll.scrollLeft=clamp(ratio*newWidth-x,0,Math.max(0,newWidth-viewportWidth));
-  drawRuler()
  }
  scroll.addEventListener('pointerenter',()=>{browsingTimeline=true});
  const hoverTime=el('hoverTime');
@@ -319,13 +299,11 @@ function mount(root,opt){
   if(prev.playing)toggle()
  }
  track.onpointerup=track.onpointercancel=track.onlostpointercapture=release;
- ruler.onkeydown=e=>{
-  if(e.key==='+'||e.key==='='||e.key==='-'){
-   e.preventDefault();e.stopPropagation();scale(zoom*(e.key==='-'?Math.SQRT1_2:Math.SQRT2));
-   return
-  }
-  const n={ArrowLeft:time-1,ArrowRight:time+1,Home:0,End:D}[e.key];
-  if(n!==undefined){e.preventDefault();e.stopPropagation();go(n)}
+ track.onkeydown=e=>{
+  if(!['+','=','-'].includes(e.key))return;
+  e.preventDefault();
+  e.stopPropagation();
+  scale(zoom*(e.key==='-'?Math.SQRT1_2:Math.SQRT2));
  };
  function setSpeedPanel(open,returnFocus=false){
   speedPanel.hidden=!open;
@@ -473,7 +451,7 @@ function mount(root,opt){
   catch{message('当前窗口不支持全屏预览。',3000)}
  }
  el('full').onclick=full;root.addEventListener('pointermove',wake);
- document.addEventListener('fullscreenchange',()=>{setSpeedPanel(false);drawRuler();centerSentence(true)});
+ document.addEventListener('fullscreenchange',()=>{setSpeedPanel(false);centerSentence(true)});
  document.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||!ready)return;
   const node=e.target;
@@ -497,8 +475,8 @@ function mount(root,opt){
   }catch(e){message('导出失败 · '+e.message,10000)}
   finally{saving=false;save.disabled=false}
  };
- new ResizeObserver(()=>{drawRuler();centerSentence(true)}).observe(scroll);
- update(0,false,true);drawRuler();
+ new ResizeObserver(()=>centerSentence(true)).observe(scroll);
+ update(0,false,true);
  window.addEventListener?.('pagehide',()=>rememberPlayback(true));
  document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden')rememberPlayback(true);
