@@ -302,7 +302,60 @@ function mount(root,opt){
  rateInput.oninput=changeRate;changeRate();
  el('prev').onclick=()=>jump(current-1);el('next').onclick=()=>jump(current+1);
  el('reset').onclick=()=>{if(playing)toggle();go(0)};
- play.onclick=frame.onclick=()=>{if(ready)toggle()};
+ play.onclick=()=>{if(ready)toggle()};
+ const picture=frame.querySelector('canvas,video');
+ if(picture){
+  let pictureScale=1,offsetX=0,offsetY=0,gestureStart=1,pan=null,suppressClick=false;
+  const reset=document.createElement('button');
+  reset.type='button';reset.className='hv-picture-reset';reset.textContent='恢复画面';
+  reset.hidden=true;reset.setAttribute('aria-label','恢复完整画面');
+  frame.append(reset);
+  function renderPicture(){
+   const rect=frame.getBoundingClientRect();
+   const limitX=rect.width*(pictureScale-1)/2,limitY=rect.height*(pictureScale-1)/2;
+   offsetX=clamp(offsetX,-limitX,limitX);offsetY=clamp(offsetY,-limitY,limitY);
+   picture.style.transform='translate('+offsetX+'px,'+offsetY+'px) scale('+pictureScale+')';
+   frame.classList.toggle('hv-picture-zoomed',pictureScale>1);
+   reset.hidden=pictureScale<=1;
+  }
+  function zoomPicture(next,clientX,clientY){
+   const rect=frame.getBoundingClientRect(),previous=pictureScale;
+   pictureScale=clamp(next,1,5);
+   const x=clientX-(rect.left+rect.width/2),y=clientY-(rect.top+rect.height/2);
+   offsetX=x-(x-offsetX)*pictureScale/previous;
+   offsetY=y-(y-offsetY)*pictureScale/previous;
+   renderPicture();
+  }
+  frame.addEventListener('wheel',e=>{
+   if(!e.deltaY)return;
+   e.preventDefault();
+   const unit=e.deltaMode===1?16:e.deltaMode===2?frame.clientHeight:1;
+   zoomPicture(pictureScale*Math.exp(-clamp(e.deltaY*unit,-200,200)*.002),e.clientX,e.clientY);
+  },{passive:false});
+  frame.addEventListener('gesturestart',e=>{e.preventDefault();gestureStart=pictureScale},{passive:false});
+  frame.addEventListener('gesturechange',e=>{
+   e.preventDefault();const r=frame.getBoundingClientRect();
+   zoomPicture(gestureStart*e.scale,e.clientX||r.left+r.width/2,e.clientY||r.top+r.height/2);
+  },{passive:false});
+  frame.addEventListener('gestureend',e=>e.preventDefault(),{passive:false});
+  frame.addEventListener('pointerdown',e=>{
+   if(pictureScale<=1||e.button!==0||e.target===reset)return;
+   pan={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};
+   frame.setPointerCapture(e.pointerId);
+  });
+  frame.addEventListener('pointermove',e=>{
+   if(!pan||e.pointerId!==pan.id)return;
+   offsetX+=e.clientX-pan.x;offsetY+=e.clientY-pan.y;pan.x=e.clientX;pan.y=e.clientY;
+   if(Math.hypot(e.clientX-pan.startX,e.clientY-pan.startY)>3)suppressClick=true;
+   renderPicture();
+  });
+  const endPan=e=>{if(pan&&e.pointerId===pan.id)pan=null};
+  frame.addEventListener('pointerup',endPan);frame.addEventListener('pointercancel',endPan);
+  frame.addEventListener('lostpointercapture',endPan);
+  frame.onclick=e=>{if(e.target===reset)return;if(suppressClick){suppressClick=false;return}if(ready)toggle()};
+  reset.onclick=e=>{e.stopPropagation();pictureScale=1;offsetX=offsetY=0;renderPicture()};
+  new ResizeObserver(renderPicture).observe(frame);
+ }else frame.onclick=()=>{if(ready)toggle()};
  function message(text,delay){
   clearTimeout(noticeTimer);const box=el('notice');box.hidden=false;box.textContent=text;
   if(delay)noticeTimer=setTimeout(()=>box.hidden=true,delay)
