@@ -14,66 +14,6 @@ const icons={
 };
 const icon=k=>'<svg class="hv-'+k+'" viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'"/></svg>';
 const btn=(id,name,k,txt='')=>'<button type="button" data-id="'+id+'" title="'+name+'" aria-label="'+name+'">'+icon(k)+txt+'</button>';
-function decode(str){
- if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(str);
- const data=new Uint8Array(Math.floor(str.length/4)*3);
- let at=0;
- for(let pos=0;pos<str.length;pos+=65536){
-  const part=atob(str.slice(pos,pos+65536));
-  for(let i=0;i<part.length;i++)data[at++]=part.charCodeAt(i)
- }
- return data.subarray(0,at)
-}
-function combine(video,pack){
- const sources=[video,decode(pack.other)],at=[0,0];
- const bytes=new Uint8Array(sources[0].length+sources[1].length);
- let out=0;
- for(const run of pack.runs){
-  const k=Number(run<0),n=Math.abs(run),src=sources[k];
-  if(!Number.isSafeInteger(n)||!n||at[k]+n>src.length)throw Error('导出资源不完整');
-  bytes.set(src.subarray(at[k],at[k]+n),out);at[k]+=n;out+=n
- }
- if(out!==bytes.length)throw Error('导出资源与当前版本不匹配');
- return new Blob([bytes],{type:'video/mp4'})
-}
-function loadScript(url){
- return new Promise((resolve,reject)=>{
-  const script=document.createElement('script');
-  script.src=url;script.onload=()=>{script.remove();resolve()};
-  script.onerror=()=>{script.remove();reject(Error('导出资源加载失败，请保留 HTML 旁的播放器资源文件夹。'))};
-  document.head.append(script)
- })
-}
-function packedExport(folder){
- const base=folder.replace(/\/?$/,'/');
- let video;
- return async(rate,report=()=>{})=>{
-  const value=Math.round(rate*100);
-  if(Math.abs(rate*100-value)>1e-6)throw Error('此倍速没有对应的导出资源');
-  report('正在读取画面…');
-  if(!video){
-   await loadScript(base+'video.js');
-   const info=window.HVP_VIDEO;delete window.HVP_VIDEO;
-   if(typeof info==='string')video=decode(info);
-   else{
-    const bytes=new Uint8Array(info.size);let written=0;
-    for(let n=0;n<info.parts;n++){
-     report('正在读取画面 '+Math.round(n/info.parts*100)+'%');
-     await loadScript(base+'video-'+n+'.js');
-     const segment=decode(window.HVP_SEGMENT);delete window.HVP_SEGMENT;
-     bytes.set(segment,written);written+=segment.length
-    }
-    if(written!==info.size)throw Error('视频资源缺失');
-    video=bytes
-   }
-  }
-  report('正在合成 '+rateLabel(rate)+' MP4…');
-  await loadScript(base+value+'.js');
-  const pack=window.HVP_PART;delete window.HVP_PART;
-  if(pack?.rate!==value)throw Error('未找到此倍速的导出资源');
-  return combine(video,pack)
- }
-}
 // Navigation follows editorial scenes. Never mutate the raw rendering cues.
 function groupShots(parts){
  const grouped=[];
@@ -95,11 +35,11 @@ function stopAt(x){
  return x<=75?clamp(Math.round(x/3.75),0,20):20+clamp(Math.round((x-75)/12.5),0,2)
 }
 // Both orientations assemble the same regions. CSS assigns their positions.
-function headerTemplate(){
+function headerTemplate(canExport){
  const label='<span>导出 MP4 · <span data-id="estimate"></span></span>';
  return `<header class="hv-head">
   <strong data-id="title"></strong>
-  ${btn('save','按当前倍速导出完整 MP4','save',label)}
+  ${canExport?btn('save','按当前倍速导出完整 MP4','save',label):''}
  </header>`;
 }
 function controlsTemplate(duration){
@@ -129,8 +69,8 @@ function timelineTemplate(duration){
 }
 const transcriptTemplate='<aside class="hv-copy"><div class="hv-lines" data-id="lines" aria-label="完整口播稿"></div></aside>';
 const dividerTemplate='<div class="hv-divider" data-id="divider" role="separator" aria-label="调整画面与口播稿宽度" aria-orientation="vertical" aria-valuemin="28" aria-valuemax="72" aria-valuenow="50" tabindex="0"></div>';
-function previewTemplate(duration,hasText){
- return `${headerTemplate()}
+function previewTemplate(duration,hasText,canExport){
+ return `${headerTemplate(canExport)}
  <div class="hv-deck" data-id="deck">
   <section class="hv-left">
    <div class="hv-stage" data-id="stage"></div>
@@ -157,7 +97,7 @@ function mount(root,opt){
  const startTime=Number.isFinite(opt.startTime)?opt.startTime:saved?.time;
  const initialTime=Number.isFinite(startTime)?clamp(startTime,0,D):0;
  root.classList.add('hvp');if(!hasText)root.classList.add('hv-silent');
- root.insertAdjacentHTML('beforeend',previewTemplate(D,hasText));
+ root.insertAdjacentHTML('beforeend',previewTemplate(D,hasText,typeof opt.exportVideo==='function'));
  const el=k=>root.querySelector('[data-id="'+k+'"]');
  const {seek,toggle}=opt,scroll=el('scroll'),track=el('track'),ruler=el('ruler'),lines=el('lines');
  let time=0,playing=false,ready=false,current=-1,spoken=-1,zoom=1,rate=1,drag=null,manualUntil=0,quietTimer,noticeTimer,downloadURL,saving=false;
@@ -178,7 +118,8 @@ function mount(root,opt){
  }
  el('title').textContent=title;el('stage').append(frame);frame.classList.add('hv-frame');
  const play=el('play'),save=el('save'),rateInput=el('rate');
- play.disabled=save.disabled=true;
+ play.disabled=true;
+ if(save)save.disabled=true;
  const posters=[];
  const clips=shots.map((s,i)=>{
   const b=document.createElement('button');b.type='button';b.dataset.shot=i;
@@ -253,10 +194,12 @@ function mount(root,opt){
   el('value').style.left='calc(' + stop.x + '% + ' + (6.5 - stop.x * .13) + 'px)';
   el('value').textContent=rateLabel(rate);rateInput.setAttribute('aria-valuetext',rateLabel(rate));
   for(const {button,index} of anchors)button.setAttribute('aria-pressed',String(idx===index));
-  const estimate=clock(Math.round(D/rate));
-  el('estimate').textContent=estimate;
-  save.title='按 '+rateLabel(rate)+' 导出整片 · '+estimate;
-  save.setAttribute('aria-label',save.title);
+  if(save){
+   const estimate=clock(Math.round(D/rate));
+   el('estimate').textContent=estimate;
+   save.title='按 '+rateLabel(rate)+' 导出整片 · '+estimate;
+   save.setAttribute('aria-label',save.title);
+  }
   opt.rate(rate);
   rememberPlayback(true);
  }
@@ -500,7 +443,7 @@ function mount(root,opt){
   if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();go(time+(e.key==='ArrowRight'?5:-5))}
   if(e.key.toLowerCase()==='f')full()
  });
- save.onclick=async()=>{
+ if(save)save.onclick=async()=>{
   if(!ready||saving)return;
   saving=true;save.disabled=true;
   const fixed=rate,filename=title.replace(/[\\/:*?"<>|]/g,'-')+'-'+rateLabel(fixed)+'.mp4';
@@ -526,13 +469,33 @@ function mount(root,opt){
   ready(positionedAt){
    if(ready)return;
    ready=true;
-   play.disabled=save.disabled=false;
+   play.disabled=false;
+   if(save)save.disabled=false;
    if(Number.isFinite(positionedAt))update(positionedAt,false,true);
    else if(initialTime>0)go(initialTime);
    else rememberPlayback(true);
   },
   update,seek:go,zoom:scale
  }
+}
+const playerScript=document.currentScript?.src;
+let exporterLoading;
+function packedExport(folder){
+ let exportPack;
+ return async(rate,report)=>{
+  if(!exportPack){
+   exporterLoading??=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src=new URL('packed-export.js',playerScript||document.baseURI);
+    script.onload=()=>{script.remove();resolve()};
+    script.onerror=()=>{script.remove();reject(Error('缺少 packed-export.js'))};
+    document.head.append(script);
+   }).catch(error=>{exporterLoading=null;throw error});
+   await exporterLoading;
+   exportPack=window.HVP.packedExport(folder);
+  }
+  return exportPack(rate,report);
+ };
 }
 window.HVP={mount,packedExport,groupShots};
 })();

@@ -9,7 +9,7 @@ description: 制作或改造 HTML 视频播放器。适用于横竖屏预览、�
 
 ## 接入
 
-复制 `assets/player.js` 与 `assets/player.css`，使用相对路径。
+复制 `assets/player.js` 与 `assets/player.css`，使用相对路径。离线 MP4 导出额外复制 `assets/packed-export.js` 到同一目录，播放器在点击导出时加载它。
 
 ```js
 const ui = HVP.mount(root, {
