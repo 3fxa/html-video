@@ -41,7 +41,7 @@ function headerTemplate(canExport){
  </header>`;
 }
 function controlsTemplate(duration){
- return `<div class="hv-controls">
+ return `<div class="hv-controls" data-id="controls">
   <input class="hv-progress" data-id="progress" type="range" min="0" max="${duration}" step="any" value="0" aria-label="播放进度" disabled>
   <div class="hv-controlrow">
   ${btn('reset','回到片头','reset')}
@@ -61,8 +61,8 @@ function controlsTemplate(duration){
  </div>`;
 }
 function timelineTemplate(){
- return `<section class="hv-edit" aria-label="镜头时间轴">
-  <div class="hv-strip-handle" data-id="stripHandle" role="separator" tabindex="0"
+ return `<section class="hv-edit" data-id="edit" aria-label="镜头时间轴">
+  <div class="hv-strip-handle hv-height-handle" data-id="stripHandle" role="separator" tabindex="0"
    aria-label="调整镜头缩略图高度" aria-orientation="horizontal" aria-valuemin="48" aria-valuemax="280"
    title="上下拖动调整缩略图高度"></div>
   <div class="hv-timeline"><div data-id="scroll" class="hv-scroll">
@@ -79,6 +79,8 @@ function previewTemplate(duration,hasText,canExport){
  <div class="hv-deck" data-id="deck">
   <section class="hv-left">
    <div class="hv-stage" data-id="stage"></div>
+   ${hasText?`<div class="hv-stage-handle hv-height-handle" data-id="stageHandle" role="separator" tabindex="0"
+    aria-label="调整预览画面高度" aria-orientation="horizontal" title="上下拖动调整画面高度"></div>`:''}
    ${controlsTemplate(duration)}
   </section>
   ${hasText?dividerTemplate:''}
@@ -251,7 +253,7 @@ function mount(root,opt){
   const x=clamp(anchor??(time/D*trackWidth-scroll.scrollLeft),0,viewportWidth);
   const ratio=(scroll.scrollLeft+x)/trackWidth;
   zoom=clamp(z,1,16);track.style.width=(100*zoom)+'%';
-  track.style.setProperty('--thumb-scale',Math.min(2.5,zoom));
+  root.style.setProperty('--thumb-scale',Math.min(2.5,zoom));
   const newWidth=track.clientWidth;
   scroll.scrollLeft=clamp(ratio*newWidth-x,0,Math.max(0,newWidth-viewportWidth));
  }
@@ -344,70 +346,75 @@ function mount(root,opt){
  const savedStop=rateStops.findIndex(stop=>stop.rate===saved?.rate);
  setStop(Math.max(0,savedStop));
  el('reset').onclick=()=>{if(playing)toggle();go(0)};
- if(hasText){
-  const divider=el('divider'),deck=el('deck'),stage=el('stage');
-  let resizeDrag=null;
-  const splitPercent=()=>stage.offsetWidth/deck.clientWidth*100;
-  function setSplit(percent){
-   const width=clamp(percent,28,72);
-   deck.style.setProperty('--hv-stage-width',width+'%');
-   divider.setAttribute('aria-valuenow',Math.round(width));
+ const deck=el('deck'),stage=el('stage'),strip=el('clips'),edit=el('edit');
+ const stageHandle=el('stageHandle'),controls=el('controls');
+ const portrait=()=>root.classList.contains('hv-portrait');
+
+ function bindPanelResize(handle,panel,options){
+  if(!handle)return;
+  let drag=null;
+  const coordinate=(event,axis)=>axis==='x'?event.clientX:event.clientY;
+  function apply(spec,value){
+   root.style.setProperty(spec.property,clamp(value,spec.min,spec.max())+spec.unit);
   }
-  divider.addEventListener('pointerdown',event=>{
-   if(event.button!==0||resizeDrag)return;
-   resizeDrag={id:event.pointerId,startX:event.clientX,startWidth:splitPercent()};
-   divider.setPointerCapture(event.pointerId);
-   divider.focus({preventScroll:true});
-   deck.classList.add('hv-resizing');
+  function describe(){
+   if(!handle.offsetHeight)return;
+   const spec=options(),value=Math.round(spec.read());
+   handle.setAttribute('aria-valuemin',spec.min);
+   handle.setAttribute('aria-valuemax',Math.round(spec.max()));
+   handle.setAttribute('aria-valuenow',value);
+   handle.setAttribute('aria-valuetext',value+(spec.unit==='%'?'%':' 像素'));
+  }
+  handle.addEventListener('pointerdown',event=>{
+   if(event.button!==0||drag)return;
+   const spec=options();
+   drag={id:event.pointerId,spec,position:coordinate(event,spec.axis),size:spec.read()};
+   handle.setPointerCapture(event.pointerId);
+   handle.focus({preventScroll:true});
   });
-  divider.addEventListener('pointermove',event=>{
-   if(resizeDrag?.id!==event.pointerId)return;
-   setSplit(resizeDrag.startWidth+(event.clientX-resizeDrag.startX)/deck.clientWidth*100);
+  handle.addEventListener('pointermove',event=>{
+   if(drag?.id!==event.pointerId)return;
+   const {spec,position,size}=drag;
+   const distance=coordinate(event,spec.axis)-position;
+   apply(spec,size+distance*spec.direction());
   });
-  divider.addEventListener('lostpointercapture',()=>{
-   resizeDrag=null;
-   deck.classList.remove('hv-resizing');
-  });
-  divider.addEventListener('keydown',event=>{
-   const adjustments={ArrowLeft:splitPercent()-3,ArrowRight:splitPercent()+3,Home:28,End:72};
-   if(!Object.hasOwn(adjustments,event.key))return;
+  handle.addEventListener('lostpointercapture',()=>{drag=null});
+  handle.addEventListener('keydown',event=>{
+   const spec=options(),size=spec.read();
+   const previous=spec.axis==='x'?'ArrowLeft':'ArrowUp';
+   const next=spec.axis==='x'?'ArrowRight':'ArrowDown';
+   const delta=spec.step*Math.sign(spec.direction());
+   const value={[previous]:size-delta,[next]:size+delta,Home:spec.min,End:spec.max()}[event.key];
+   if(value===undefined)return;
    event.preventDefault();
    event.stopPropagation();
-   setSplit(adjustments[event.key]);
+   apply(spec,value);
+   describe();
   });
-  new ResizeObserver(()=>{
-   if(divider.offsetWidth)divider.setAttribute('aria-valuenow',Math.round(splitPercent()));
-  }).observe(stage);
+  new ResizeObserver(describe).observe(panel);
  }
- const stripHandle=el('stripHandle'),strip=el('clips');
- let stripDrag=null;
- function setStripHeight(height){
-  root.style.setProperty('--hv-thumb-height',Math.round(height)+'px');
- }
- stripHandle.addEventListener('pointerdown',event=>{
-  if(event.button!==0||stripDrag)return;
-  stripDrag={id:event.pointerId,y:event.clientY,height:strip.offsetHeight};
-  stripHandle.setPointerCapture(event.pointerId);
-  stripHandle.focus({preventScroll:true});
- });
- stripHandle.addEventListener('pointermove',event=>{
-  if(stripDrag?.id!==event.pointerId)return;
-  setStripHeight(stripDrag.height+stripDrag.y-event.clientY);
- });
- stripHandle.addEventListener('lostpointercapture',()=>{stripDrag=null});
- stripHandle.addEventListener('keydown',event=>{
-  const height={ArrowUp:strip.offsetHeight+12,ArrowDown:strip.offsetHeight-12,Home:48,End:280}[event.key];
-  if(height===undefined)return;
-  event.preventDefault();
-  event.stopPropagation();
-  setStripHeight(height);
- });
- new ResizeObserver(()=>{
-  if(!stripHandle.offsetHeight)return;
-  stripHandle.setAttribute('aria-valuemax',Math.max(48,Math.min(280,Math.floor(root.clientHeight*.4))));
-  stripHandle.setAttribute('aria-valuenow',strip.offsetHeight);
-  stripHandle.setAttribute('aria-valuetext',strip.offsetHeight+' 像素');
- }).observe(strip);
+ const portraitWidth={
+  property:'--hv-stage-width',axis:'x',unit:'%',min:28,max:()=>72,step:3,
+  read:()=>stage.clientWidth/deck.clientWidth*100,direction:()=>100/deck.clientWidth
+ };
+ const landscapeHeight={
+  property:'--hv-stage-height',axis:'y',unit:'px',min:90,step:12,
+  max:()=>Math.max(90,deck.clientHeight-controls.offsetHeight-edit.offsetHeight-stageHandle.offsetHeight-72),
+  read:()=>stage.clientHeight,direction:()=>1
+ };
+ const portraitStrip={
+  property:'--hv-portrait-thumb-height',axis:'y',unit:'px',min:48,step:12,
+  max:()=>Math.max(48,Math.min(280,root.clientHeight*.4)),
+  read:()=>strip.clientHeight,direction:()=>-1
+ };
+ const landscapeStrip={
+  property:'--hv-landscape-thumb-height',axis:'y',unit:'px',min:30,step:12,
+  max:()=>Math.max(30,Math.min(220,root.clientHeight*.3)),
+  read:()=>strip.clientHeight,direction:()=>1
+ };
+ bindPanelResize(el('divider'),stage,()=>portraitWidth);
+ bindPanelResize(stageHandle,stage,()=>landscapeHeight);
+ bindPanelResize(el('stripHandle'),strip,()=>portrait()?portraitStrip:landscapeStrip);
  const picture=frame.querySelector('canvas,video');
  // Use intrinsic dimensions so resizing the preview never changes the film orientation.
  const isVideo=picture?.localName==='video';
