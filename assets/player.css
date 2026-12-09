@@ -134,6 +134,11 @@
  box-shadow:inset 0 0 0 2px var(--accent);pointer-events:none
 }
 .hv-clips button:focus-visible{z-index:1}
+.hvp.hv-portrait{--strip:clamp(68px,12dvh,112px)}
+.hv-portrait .hv-clips{height:var(--strip)}
+.hv-portrait .hv-clips button{background:#252930;background-clip:content-box}
+.hv-portrait .hv-clips button img{object-fit:contain;object-position:center;opacity:.84}
+.hv-portrait .hv-clips button:is(:hover,[aria-current]) img{opacity:1}
 .hv-mark{
  position:absolute;top:0;bottom:0;width:1px;background:#f5f9ff;
  pointer-events:none;box-shadow:0 0 0 1px #0004
@@ -159,6 +164,7 @@
  .hv-left{flex-basis:calc(var(--controls) + max(98px,100dvh - var(--header) - var(--controls) - 155px))}
  .hv-lines button{padding-block:3px}
  .hv-edit{padding-bottom:0}
- .hv-clips{max-height:40px}
+ .hvp:not(.hv-portrait) .hv-clips{max-height:40px}
+ .hvp.hv-portrait{--strip:clamp(48px,13dvh,64px)}
 }
 @media(max-height:350px){.hvp:not(:fullscreen){overflow-y:auto}.hv-deck{min-height:315px}}
