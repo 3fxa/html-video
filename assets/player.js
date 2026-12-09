@@ -103,9 +103,8 @@ function mount(root,opt){
  root.classList.add('hvp');if(!hasText)root.classList.add('hv-silent');
  root.insertAdjacentHTML('beforeend',`
  <header class="hv-head">
-  <div class="hv-brand"><i></i><i></i><i></i></div><strong data-id="title"></strong>
-  <span class="hv-est">导出时长 <b data-id="estimate"></b></span>
-  ${btn('save','按当前倍速导出完整 MP4','save','<span>导出 MP4</span>')}
+  <strong data-id="title"></strong>
+  ${btn('save','按当前倍速导出完整 MP4','save','<span>导出 MP4 · <span data-id="estimate"></span></span>')}
  </header>
  <div class="hv-deck">
   <section class="hv-left"><div class="hv-stage" data-id="stage"></div>
@@ -116,18 +115,20 @@ function mount(root,opt){
      <div class="hv-speedscale">
       <input type="range" aria-label="播放与导出倍速" data-id="rate" min="0" max="100" step=".25" value="0">
       <div class="hv-stops" data-id="stops"></div>
-     </div><output data-id="value"></output>
+      <output data-id="value"></output>
+     </div>
     </div>
     ${btn('full','全屏预览（F）','full')}
    </div>
   </section>
   <div class="hv-stack">
  <section class="hv-edit" aria-label="镜头时间轴">
-  <div data-id="scroll" class="hv-scroll" title="向上滚动放大，向下滚动缩小">
+  <div class="hv-timeline"><div data-id="scroll" class="hv-scroll">
    <div data-id="track" class="hv-track">
    <div data-id="ruler" class="hv-ruler" role="slider" aria-label="播放位置，按加号或减号缩放" tabindex="0" aria-valuemin="0" aria-valuemax="${D}"></div>
    <div class="hv-clips" data-id="clips"></div><i class="hv-mark" data-id="mark"></i>
   </div></div>
+  <output class="hv-hover-time" data-id="hoverTime" aria-hidden="true" hidden></output></div>
  </section>
   ${hasText?`<aside class="hv-copy"><div class="hv-copyhead">${icon('text')}<strong>口播稿</strong><span data-id="cueCount"></span>${btn('locate','定位当前句','locate')}</div><div class="hv-lines" data-id="lines" aria-label="完整口播稿"></div></aside>`:''}
   </div>
@@ -154,7 +155,7 @@ function mount(root,opt){
   const b=document.createElement('button');b.type='button';
   const stamp=document.createElement('time'),text=document.createElement('span');
   stamp.textContent=clock(c.start);text.textContent=c.text;
-  b.append(stamp,text);b.onclick=()=>go(c.start);lines.append(b);return b
+  b.append(text,stamp);b.onclick=()=>go(c.start);lines.append(b);return b
  });
  const indexAt=(list,t)=>{let i=list.length-1;while(i>0&&list[i].start>t+1e-6)i--;return i};
  function centerSentence(force){
@@ -211,15 +212,18 @@ function mount(root,opt){
   if(rateIndex===idx)return;
   rateIndex=idx;rate=stop.rate;
   rateInput.style.setProperty('--fill',stop.x+'%');
+  el('value').style.left='calc(' + stop.x + '% + ' + (6.5 - stop.x * .13) + 'px)';
   el('value').textContent=rateLabel(rate);rateInput.setAttribute('aria-valuetext',rateLabel(rate));
   el('estimate').textContent=clock(Math.round(D/rate));
   for(const {button,index} of anchors)button.setAttribute('aria-pressed',String(idx===index));
-  save.title='按 '+rateLabel(rate)+' 导出整片 · '+clock(Math.round(D/rate));opt.rate(rate)
+  save.title='按 '+rateLabel(rate)+' 导出整片 · '+clock(Math.round(D/rate));
+  save.setAttribute('aria-label',save.title);
+  opt.rate(rate)
  }
  function setStop(idx){rateInput.value=String(rateStops[clamp(idx,0,22)].x);changeRate()}
  const anchors=[];
  for(const [index,stop] of rateStops.entries()){
-  const major=[0,10,20,21,22].includes(index);
+  const major=[0,20,22].includes(index);
   const tick=document.createElement(major?'button':'i');
   tick.style.left=stop.x+'%';
   if(major){
@@ -261,13 +265,32 @@ function mount(root,opt){
   drawRuler()
  }
  scroll.addEventListener('pointerenter',()=>{browsingTimeline=true});
- scroll.addEventListener('pointerleave',()=>{browsingTimeline=false});
+ const hoverTime=el('hoverTime');
+ let hoverX=null;
+ function showTime(clientX){
+  if(!Number.isFinite(clientX))return;
+  hoverX=clientX;
+  const left=scroll.getBoundingClientRect().left;
+  const x=clamp(clientX-left,0,scroll.clientWidth);
+  const seconds=clamp((scroll.scrollLeft+x)/track.clientWidth,0,1)*D;
+  const tenths=Math.round(seconds*10);
+  hoverTime.textContent=clock(tenths/10)+'.'+tenths%10;
+  hoverTime.style.left=clamp(x,32,scroll.clientWidth-32)+'px';
+  hoverTime.hidden=false;
+ }
+ scroll.addEventListener('scroll',()=>{if(hoverX!==null)showTime(hoverX)});
+ scroll.addEventListener('pointerleave',()=>{
+  browsingTimeline=false;
+  hoverX=null;
+  hoverTime.hidden=true;
+ });
  scroll.addEventListener('wheel',e=>{
   if(e.ctrlKey||e.metaKey||e.shiftKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
   e.preventDefault();
   const unit=e.deltaMode===1?16:e.deltaMode===2?scroll.clientHeight:1;
   const increment=clamp(e.deltaY*unit,-160,160);
-  scale(zoom*2**(-increment/320),e.clientX-scroll.getBoundingClientRect().left)
+  scale(zoom*2**(-increment/320),e.clientX-scroll.getBoundingClientRect().left);
+  showTime(e.clientX)
  },{passive:false});
  const point=e=>clamp((e.clientX-track.getBoundingClientRect().left)/track.clientWidth,0,1)*D;
  track.onpointerdown=e=>{
@@ -278,6 +301,7 @@ function mount(root,opt){
   if(!clip)go(point(e))
  };
  track.onpointermove=e=>{
+  if(browsingTimeline||drag)showTime(e.clientX);
   if(!drag||drag.id!==e.pointerId)return;
   if(Math.abs(e.clientX-drag.x)>3)drag.move=true;
   if(drag.move)go(point(e))
@@ -288,6 +312,7 @@ function mount(root,opt){
   if(e.type==='pointerup'){
    if(prev.clip&&!prev.move)jump(+prev.clip.dataset.shot);else go(point(e))
   }
+  if(e.pointerType==='touch'||!browsingTimeline){hoverX=null;hoverTime.hidden=true}
   if(prev.playing)toggle()
  }
  track.onpointerup=track.onpointercancel=track.onlostpointercapture=release;
@@ -399,5 +424,3 @@ function mount(root,opt){
 }
 window.HVP={mount,packedExport,groupShots};
 })();
-
-
