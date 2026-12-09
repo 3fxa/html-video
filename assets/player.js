@@ -225,11 +225,20 @@ function mount(root,opt){
   tick.style.left=stop.x+'%';
   if(major){
    tick.type='button';tick.textContent=stop.rate+'×';tick.title='切换到 '+stop.rate+' 倍速';
-   tick.onclick=()=>setStop(index);anchors.push({index,button:tick})
+   tick.onclick=()=>{
+    setStop(index);
+    confirmRate();
+   };
+   anchors.push({index,button:tick})
   }else tick.className=index%2===0?'hv-tenth':'';
   el('stops').append(tick)
  }
  rateInput.onkeydown=e=>{
+  if(e.key==='Enter'){
+   e.preventDefault();
+   confirmRate();
+   return;
+  }
   const key={ArrowLeft:rateIndex-1,ArrowDown:rateIndex-1,ArrowRight:rateIndex+1,ArrowUp:rateIndex+1,Home:0,End:22,PageDown:rateIndex-5,PageUp:rateIndex+5}[e.key];
   if(key!==undefined){e.preventDefault();e.stopPropagation();setStop(key)}
  };
@@ -308,6 +317,9 @@ function mount(root,opt){
   else if(returnFocus)speedButton.focus({preventScroll:true});
   wake();
  }
+ function confirmRate(){
+  if(!speedPanel.hidden)setSpeedPanel(false,true);
+ }
  speedButton.onclick=()=>setSpeedPanel(speedPanel.hidden);
  speed.addEventListener('keydown',event=>{
   if(event.key!=='Escape'||speedPanel.hidden)return;
@@ -321,6 +333,11 @@ function mount(root,opt){
   if(!speedPanel.hidden&&!speed.contains(event.target))setSpeedPanel(false);
  });
  rateInput.oninput=changeRate;
+ rateInput.onchange=confirmRate;
+ // A click on the current value may not emit a native change event.
+ rateInput.addEventListener('pointerup',event=>{
+  if(event.button===0)requestAnimationFrame(confirmRate);
+ });
  const savedStop=rateStops.findIndex(stop=>stop.rate===saved?.rate);
  setStop(Math.max(0,savedStop));
  el('reset').onclick=()=>{if(playing)toggle();go(0)};
