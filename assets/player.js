@@ -67,7 +67,7 @@ function timelineTemplate(){
    title="上下拖动调整缩略图高度"></div>
   <div class="hv-timeline"><div data-id="scroll" class="hv-scroll">
    <div data-id="track" class="hv-track" role="group" aria-label="镜头缩略图，按加号或减号缩放" tabindex="0">
-    <div class="hv-clips" data-id="clips"></div><i class="hv-mark" data-id="mark"></i>
+    <div class="hv-clips" data-id="clips"></div><i class="hv-mark" data-id="mark" aria-hidden="true"></i>
    </div>
   </div><output class="hv-hover-time" data-id="hoverTime" aria-hidden="true" hidden></output></div>
  </section>`;
@@ -106,7 +106,7 @@ function mount(root,opt){
  root.classList.add('hvp');if(!hasText)root.classList.add('hv-silent');
  root.insertAdjacentHTML('beforeend',previewTemplate(D,hasText,typeof opt.exportVideo==='function'));
  const el=k=>root.querySelector('[data-id="'+k+'"]');
- const {seek,toggle}=opt,scroll=el('scroll'),track=el('track'),lines=el('lines');
+ const {seek,toggle}=opt,scroll=el('scroll'),track=el('track'),lines=el('lines'),mark=el('mark');
  let time=0,playing=false,ready=false,current=-1,spoken=-1,zoom=1,rate=1,drag=null,manualUntil=0,quietTimer,noticeTimer,downloadURL,saving=false;
  let browsingTimeline=false,lastSave=0,lastSaved;
  function rememberPlayback(force=false){
@@ -162,7 +162,8 @@ function mount(root,opt){
    playing=running;root.classList.toggle('is-playing',playing);wake();
    frame.title=playing?'点击暂停（空格）':'点击播放（空格）';
   }
-  el('mark').style.left=(100*time/D)+'%';
+  mark.hidden=time<=0||time>=D;
+  mark.style.left=(100*time/D)+'%';
   const samples=shots[i].samples;
   if(samples?.length){
    const sample=samples[indexAt(samples,time)];
