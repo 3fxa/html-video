@@ -44,6 +44,8 @@ function headerTemplate(canExport){
 }
 function controlsTemplate(duration){
  return `<div class="hv-controls">
+  <input class="hv-progress" data-id="progress" type="range" min="0" max="${duration}" step="any" value="0" aria-label="播放进度" disabled>
+  <div class="hv-controlrow">
   ${btn('reset','回到片头','reset')}
   ${btn('prev','上一个镜头','prev')}
   ${btn('play','播放','play',icon('pause'))}
@@ -60,6 +62,7 @@ function controlsTemplate(duration){
    </div>
   </div>
   ${btn('full','全屏预览（F）','full')}
+  </div>
  </div>`;
 }
 function timelineTemplate(duration){
@@ -122,7 +125,7 @@ function mount(root,opt){
   }
  }
  el('title').textContent=title;el('stage').append(frame);frame.classList.add('hv-frame');
- const play=el('play'),save=el('save'),rateInput=el('rate');
+ const play=el('play'),save=el('save'),rateInput=el('rate'),progress=el('progress');
  const speed=el('speed'),speedButton=el('speedButton'),speedPanel=el('speedPanel');
  play.disabled=true;
  if(save)save.disabled=true;
@@ -168,6 +171,9 @@ function mount(root,opt){
    }
   }
   const code=clock(time);
+  progress.value=String(time);
+  progress.style.setProperty('--fill',(100*time/D)+'%');
+  progress.setAttribute('aria-valuetext',code+' / '+clock(D));
   if(el('clock').textContent!==code)el('clock').textContent=code;
   ruler.setAttribute('aria-valuenow',time.toFixed(2));ruler.setAttribute('aria-valuetext',code);
   if(current!==i||force){
@@ -189,6 +195,13 @@ function mount(root,opt){
   if(!ready)return;
   manualUntil=0;const n=clamp(t,0,D);update(n,playing,true);seek(n)
  }
+ progress.oninput=()=>go(Number(progress.value));
+ progress.onkeydown=event=>{
+  const position={ArrowLeft:time-5,ArrowRight:time+5,Home:0,End:D}[event.key];
+  if(position===undefined)return;
+  event.preventDefault();
+  go(position);
+ };
  const jump=i=>{const s=shots[clamp(i,0,shots.length-1)];go(s.focus??s.start)};
  let rateIndex=-1;
  function changeRate(){
@@ -495,7 +508,7 @@ function mount(root,opt){
   ready(positionedAt){
    if(ready)return;
    ready=true;
-   play.disabled=false;
+   progress.disabled=play.disabled=false;
    if(save)save.disabled=false;
    if(Number.isFinite(positionedAt))update(positionedAt,false,true);
    else if(initialTime>0)go(initialTime);
