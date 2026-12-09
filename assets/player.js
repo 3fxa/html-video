@@ -7,8 +7,6 @@ const clock=n=>pad(Math.floor(n/60))+':'+pad(Math.floor(n%60));
 const rateLabel=n=>String(Number(n.toFixed(2)))+'×';
 const icons={
  save:'M12 3v12m-5-5 5 5 5-5 M4 15v5h16v-5',
- prev:'M5 5v14M19 5 8 12l11 7z', next:'M19 5v14M5 5l11 7-11 7z',
- play:'M7 4.5v15L20 12z', pause:'M8 5v14M16 5v14',
  full:'M3 9V4h6m6 0h6v5M3 15v5h6m6 0h6v-5',
  reset:'M4 9a8 8 0 1 1 0 6m0-11v5h5',hide:'M5 5h14v14H5zM14 5v14'
 };
@@ -47,9 +45,6 @@ function controlsTemplate(duration){
   <input class="hv-progress" data-id="progress" type="range" min="0" max="${duration}" step="any" value="0" aria-label="播放进度" disabled>
   <div class="hv-controlrow">
   ${btn('reset','回到片头','reset')}
-  ${btn('prev','上一个镜头','prev')}
-  ${btn('play','播放','play',icon('pause'))}
-  ${btn('next','下一个镜头','next')}
   <time><b data-id="clock">00:00</b> / ${clock(duration)}</time>
   <div class="hv-speed" data-id="speed">
    <button type="button" data-id="speedButton" aria-expanded="false" title="播放与导出倍速">1×</button>
@@ -124,9 +119,10 @@ function mount(root,opt){
   }
  }
  el('title').textContent=title;el('stage').append(frame);frame.classList.add('hv-frame');
- const play=el('play'),save=el('save'),rateInput=el('rate'),progress=el('progress');
+ frame.tabIndex=0;
+ frame.setAttribute('aria-keyshortcuts','Space Enter');
+ const save=el('save'),rateInput=el('rate'),progress=el('progress');
  const speed=el('speed'),speedButton=el('speedButton'),speedPanel=el('speedPanel');
- play.disabled=true;
  if(save)save.disabled=true;
  const posters=[];
  const clips=shots.map((s,i)=>{
@@ -159,7 +155,7 @@ function mount(root,opt){
   const i=indexAt(shots,time),j=indexAt(cues,time);
   if(playing!==running||force){
    playing=running;root.classList.toggle('is-playing',playing);wake();
-   const label=playing?'暂停':'播放';play.title=label+'（空格）';play.setAttribute('aria-label',label)
+   frame.title=playing?'点击暂停（空格）':'点击播放（空格）';
   }
   el('mark').style.left=(100*time/D)+'%';
   const samples=shots[i].samples;
@@ -327,9 +323,7 @@ function mount(root,opt){
  rateInput.oninput=changeRate;
  const savedStop=rateStops.findIndex(stop=>stop.rate===saved?.rate);
  setStop(Math.max(0,savedStop));
- el('prev').onclick=()=>jump(current-1);el('next').onclick=()=>jump(current+1);
  el('reset').onclick=()=>{if(playing)toggle();go(0)};
- play.onclick=()=>{if(ready)toggle()};
  if(hasText){
   const divider=el('divider'),deck=el('deck'),stage=el('stage');
   let resizeDrag=null;
@@ -456,7 +450,10 @@ function mount(root,opt){
   if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||!ready)return;
   const node=e.target;
   if(node.matches?.('input,textarea,select,[contenteditable="true"]'))return;
-  if(e.code==='Space'&&!node.closest?.('button')){e.preventDefault();if(!e.repeat)toggle()}
+  if((e.code==='Space'&&!node.closest?.('button'))||(e.key==='Enter'&&node===frame)){
+   e.preventDefault();
+   if(!e.repeat)toggle();
+  }
   if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();go(time+(e.key==='ArrowRight'?5:-5))}
   if(e.key.toLowerCase()==='f')full()
  });
@@ -486,7 +483,7 @@ function mount(root,opt){
   ready(positionedAt){
    if(ready)return;
    ready=true;
-   progress.disabled=play.disabled=false;
+   progress.disabled=false;
    if(save)save.disabled=false;
    if(Number.isFinite(positionedAt))update(positionedAt,false,true);
    else if(initialTime>0)go(initialTime);

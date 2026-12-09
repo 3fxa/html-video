@@ -39,10 +39,6 @@
 .hv-controlrow{gap:clamp(3px,.65vw,10px);min-width:0}
 .hv-controls time{color:var(--muted);white-space:nowrap;font-size:13px;margin-left:6px;word-spacing:3px}
 .hv-controls b{color:#f1f6ff;font-weight:500}
-.hv-controls [data-id=play]{width:34px;height:34px;border-radius:50%;background:#f0f5ff;color:#131e31}
-.hv-controls [data-id=play]:hover{background:#c2deff;color:#061930}
-.hv-controls .hv-play{fill:currentColor}.hv-controls .hv-pause{stroke-width:4;display:none}
-.is-playing .hv-controls .hv-pause{display:block}.is-playing .hv-controls .hv-play{display:none}
 .hv-speed{margin-left:auto;flex:none}
 .hvp [data-id=speedButton]{min-width:62px;padding-inline:8px;font-size:12px;font-weight:600}
 .hvp [data-id=speedButton][aria-expanded=true]{background:#34373c;color:#f4f7fc}
@@ -156,7 +152,6 @@
  .hv-controlrow{gap:1px}
  .hv-controls button{min-width:26px;padding:3px}
  .hv-controls time{margin-left:2px;font-size:11px;word-spacing:0}
- .hv-controls [data-id=play]{width:28px;height:28px}
  .hv-lines button{font-size:13px}
 }
 @media(max-height:500px){
