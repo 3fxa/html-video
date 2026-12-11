@@ -1,5 +1,0 @@
-interface:
-  display_name: "html-video"
-  short_description: "制作带分段倍速吸附、按倍速导出、按场景合并的镜头条和同步口播稿的 HTML 视频预览"
-  default_prompt: "使用 $html-video 制作 HTML 视频预览，加入分段倍速吸附、镜头缩放、口播联动和按当前倍速导出。"
-
