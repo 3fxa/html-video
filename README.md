@@ -1,33 +1,24 @@
 # html-video
 
-给 HTML 视频加上可拖动的进度条、按镜头排列的缩略图、同步口播稿和按当前倍速导出的 MP4 按钮。播放器按素材宽高比选择布局，刷新后恢复进度、倍速和区域尺寸。适用于支持本地 Agent Skills 的工具。
+为 HTML 视频提供横竖屏预览、镜头时间轴、同步口播稿，以及按当前倍速导出 MP4 的按钮。
 
-## 发给你的 Agent
+**把这句话发给你的 Agent 即可安装**（需要仓库访问权限）。
 
-> 帮我从 https://github.com/3fxa/html-video 安装 html-video Skill 到你当前使用的个人技能目录，确认你能发现并使用它。
+> 帮我从 https://github.com/3fxa/html-video 安装 html-video 到你的个人技能目录，并确认能加载它。
 
-安装完成后可以说「用 html-video 做一个带中文口播的 30 秒竖屏视频」。预览、播放和成片生成的接入方式见 [SKILL.md](SKILL.md)。
+装好后可以说「用 html-video 做一个带中文口播的 30 秒竖屏视频」。
 
-## Agent 安装步骤
+## 安装位置
 
-1. 根据当前运行的工具和配置确定用户级技能目录。自定义目录或活动 profile 优先。在 WSL、容器或远程会话中，使用 **Agent 所在环境**的目录。
-2. 将本仓库完整安装为该目录下的 `html-video`。有 Git 时，创建父目录后执行 `git clone https://github.com/3fxa/html-video.git "<目标绝对路径>"`。也可以下载 GitHub 的源码 ZIP，解压并将含 `SKILL.md` 的那层目录命名为 `html-video`。在 Windows 使用实际用户主目录展开后的路径。
-3. 若已安装，检查目标目录和来源。来自本仓库且工作区干净时可运行 `git -C "<目标绝对路径>" pull --ff-only`。已有本地修改或来源不同时先向用户说明，保留其文件。
-4. 确认 `<技能目录>/html-video/SKILL.md`、`assets/player.js` 和 `scripts/preview.py` 可读，再通过当前工具的技能列表或技能加载机制检查 `html-video`。宿主需要重新发现技能时刷新列表或新开会话。
+将整个仓库克隆或解压为技能目录下的 `html-video/`。使用 Agent 所在系统的主目录，自定义目录或活动 profile 优先。
 
-| 当前 Agent | 常见的用户级安装位置 | 官方说明 |
-| --- | --- | --- |
-| Claude Code | `~/.claude/skills/html-video/` | [Claude Code skills](https://code.claude.com/docs/en/skills) |
-| Codex | `~/.agents/skills/html-video/` | [Codex skills](https://developers.openai.com/codex/skills) |
-| OpenCode | `~/.config/opencode/skills/html-video/`，也可复用已装在 `~/.agents/skills/` 的副本 | [OpenCode skills](https://opencode.ai/docs/skills/) |
-| Hermes Agent | 活动 profile 的 `skills/html-video/`，默认 `~/.hermes/skills/html-video/` | [Hermes skills](https://hermesagent.com/docs/user-guide/features/skills) |
+| Agent | 默认用户技能目录 |
+| --- | --- |
+| [Codex](https://developers.openai.com/codex/skills) | `~/.agents/skills/` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/` |
+| [OpenCode](https://opencode.ai/docs/skills/) | `~/.config/opencode/skills/`，也支持 `~/.agents/skills/` |
+| [Hermes](https://hermesagent.com/docs/user-guide/features/skills) | `~/.hermes/skills/` |
 
-仓库根目录就是技能目录。请保留 `assets/` 和 `scripts/`。其他支持 `SKILL.md` 的宿主可按各自的技能发现规则安装。
+安装后在宿主技能列表确认 `html-video`，必要时新开会话。同源且无本地改动的 Git 副本可用 `git pull --ff-only` 更新。
 
-## 运行环境
-
-- **安装技能**只需 Git 或 ZIP 解压工具。生成的播放器使用现代浏览器的 HTML、CSS 和 JavaScript。
-- **本地预览与热更新**使用 Python 3.9 或更高版本，只依赖标准库。macOS 和 Linux 通常用 `python3`，原生 Windows 可用 `py -3` 或指向 Python 3 的 `python`。服务输出预览链接，Agent 可在宿主预览面板或浏览器打开。远程运行时可通过宿主的端口转发访问。
-- **制作 MP4 导出数据**另需 PATH 中可用的 FFmpeg、ffprobe 和影片的 H.264 母版。可用 `ffmpeg -version` 和 `ffprobe -version` 检查。观看已生成的预览、下载已打包的 MP4 只需浏览器。
-
-本项目使用 [MIT 许可证](LICENSE)。
+本地热更新预览需要 Python 3.9+（Windows 可用 `py -3`），制作 MP4 导出数据还需要 FFmpeg 和 ffprobe。播放和下载已打包的影片只需现代浏览器。[接入说明](SKILL.md) · [MIT 许可证](LICENSE)

@@ -1,23 +1,15 @@
 ---
 name: html-video
-description: 制作或改造 HTML 视频播放器。适用于横竖屏预览、倍速和 MP4 导出、镜头时间轴、同步口播稿，以及自动刷新与进度恢复。
+description: 制作或改造带横竖屏预览、同步口播稿和倍速 MP4 导出的 HTML 视频播放器。
 ---
 
-# HTML Video
+# html-video
 
-用项目已有的影片时钟、字体和素材。启动本地预览后，优先复用同一项目的端口和页面路径。宿主有内嵌浏览器时使用该面板（Codex 桌面端默认在右侧）；终端型 Agent 提供服务输出的 URL。在远程环境提供宿主转发后的地址。
+复用项目的字体、素材和影片时钟，给现有画面接入随包播放器。横竖屏共用一套控件，布局、缩放、倍速吸附、镜头条和进度恢复均由播放器处理。
 
-```sh
-python3 scripts/preview.py /path/to/project/video.html --port 8765
-```
+## 接入画面和口播
 
-命令中的脚本路径相对于本技能的安装目录；可从任意工作目录调用脚本的绝对路径。使用 Python 3.9+，原生 Windows 可将 `python3` 换为 `py -3` 或 `python`，包含空格的路径加引号。
-
-保存项目文件后，打开的预览自动刷新并恢复进度和倍速。横竖屏可用同一端口下的不同页面。MP4 仍从预览页点击导出。保留独立的纯画面渲染入口。
-
-## 接入
-
-复制 `assets/player.js` 与 `assets/player.css`，使用相对路径。离线 MP4 导出额外复制 `assets/packed-export.js` 到同一目录，播放器在点击导出时加载它。
+把 `assets/` 复制到影片目录，在 HTML 中引入 `assets/player.css` 和 `assets/player.js`。传入的 `frame` 是包住画面的元素；播放器读取其中 Canvas 或视频的原生宽高。纯 DOM 动画传 `aspectRatio`，如 `9/16`。
 
 ```js
 const ui = HVP.mount(root, {
@@ -27,37 +19,29 @@ const ui = HVP.mount(root, {
   rate: n => changePlaybackRate(n),
   exportVideo: HVP.packedExport('./export-data/')
 })
-// 媒体和素材就绪后调用。播放、暂停、跳转和结束时更新。
+// 等媒体、字体和首帧就绪后调用
 ui.ready()
+// 在播放、暂停、跳转和结束时同步
 ui.update(sourceSeconds, isPlaying)
 ```
 
-- 所有时间使用原片秒数。以口播或媒体的 `currentTime` 为时钟，无媒体时用单调时钟。倍率只作用一次，音频使用 `preservesPitch`。播放器挂载时会同步调用 `rate(n)`。
-- 按页面路径和播放器 ID 保存进度、倍速与各区域尺寸，可传稳定的 `storageKey`。刷新后恢复布局并暂停在上次位置，显式的 `startTime` 优先。若须先显示恢复后的首帧，先定位媒体并绘制 `ui.initialTime`，再调用 `ui.ready(ui.initialTime)`。
-- `shots` 是连续覆盖整片的 `{start,end,thumb,focus?}` 数组，`thumb` 选用真实稳定画面。默认点到镜头起点，`focus` 可指定跳转时间。相邻项有相同 `sceneId` 时合并，也可用 `section`、`layout`、`action` 三项描述同一场景。项目卡片轮播、字幕或高亮变化沿用场景。需要另起一镜时设 `newShot: true`。外部可调用 `HVP.groupShots` 获取相同的合并结果。
-- `cues` 是完整且升序的 `{start,end,text}` 口播稿。根据录音时间戳或停顿校准。点击句子跳转，播放或拖动时高亮当前句。无口播传空数组。
+- 时间统一用原片秒数。有口播时以音频的 `currentTime` 为准，静音动画可用单调时钟。倍率只应用一次，音频保持音调。`rate` 会在挂载期间调用。
+- `shots` 按顺序覆盖全片，每项为 `{start,end,thumb}`，缩略图取自真实画面。连续项目滚动等同一场景共用 `sceneId`，字幕或卡片变化沿用该镜头。需要切镜时设置 `newShot: true`。
+- `cues` 是按实际录音对齐并升序排列的 `{start,end,text}`，覆盖完整口播；无口播传 `[]`。
+- 保持页面路径和播放器 ID 稳定以恢复上次进度，也可指定 `storageKey`。需要先绘制恢复帧时，定位并绘制 `ui.initialTime`，再调用 `ui.ready(ui.initialTime)`。
 
-## 共享区域与布局
+## 预览与导出
 
-播放器使用共用的画面容器、控制栏、时间轴、口播稿和导出按钮，CSS 决定各区域位置。按 Canvas 像素尺寸或视频原生宽高比适配。纯 DOM 动画用 `aspectRatio` 指定，默认 16:9。
-
-- 横屏与方形画面在上，口播稿在时间轴下。竖屏画面在左，口播稿在右，控制栏与时间轴通栏。分隔处统一使用短拖动条。拖动竖向短条或聚焦后按左右键调宽度。横屏可上下拖动画面下沿调高度。全屏和无口播时收起稿件区。
-- 口播区直接显示正文，当前句用蓝色高亮，播放和暂停时均显示其起始时间。其他句子的时间仅在悬停或键盘聚焦时显示。镜头轴用按时长分配宽度的连续缩略图，当前镜头用蓝色细边标示，悬停显示精确时间。竖屏镜头条加高，保持缩略图原始比例并完整显示。拖动镜头条边缘可调高度，竖屏手柄在上沿，横屏在下沿。聚焦手柄后也可用上下键。同一镜头内可更换缩略图。用滚轮以指针为中心缩放，保留拖动定位与横向浏览。
-- 画面内用触摸板或滚轮缩放，放大后可拖动，并可恢复完整画面。导出始终采用原始画幅。
-- 点击画面或按空格播放和暂停。播放器控件与拖动条不显示悬浮说明。控制栏保留回到片头、时间、倍速和全屏。
-- 控制栏顶部的进度条始终对应整片，显示播放位置并支持点击或拖动定位。聚焦后左右键按 5 秒跳转。
-- 控制栏的倍速按钮显示当前倍速，如「1×」。点击在上方展开滑杆，松开滑块、点击刻度或按 Enter 确认后自动收起。方向键可连续微调，再点按钮、点击外部或按 Esc 也可收起。滑杆前 75% 为 1× 至 2×，以 0.05× 吸附。后段为 2×、2.5×、3×。仅标 1×、2×、3× 主刻度，操作时显示精确倍速，按钮同步显示「导出 MP4 · 02:03」样式的预计时长。
-
-## 导出
-
-横屏和竖屏使用同一个 `exportVideo(rate, report)` 接口，返回真实的 `video/mp4` Blob。按点击时的倍速从第一帧导出整片，保留预览位置。有录音时同步变速并保音调。
-
-离线方案使用 FFmpeg。先用原始画幅和项目字体按固定帧率渲染无界面的 H.264 母版并设置 `-bf 0`，再生成共享画面和各倍率的音轨与封装数据。
+以下命令从技能安装目录运行，将 `/path/to/project` 换为影片目录。用 Python 3.9+ 启动 localhost 热更新预览，沿用同一项目的端口和页面地址。默认在宿主预览面板打开（Codex 桌面端用右侧），终端提供 URL，远程会话使用转发地址。
 
 ```sh
-python3 scripts/pack_export.py --video master.mp4 --voice narration.wav --output ./export-data
+python3 scripts/preview.py "/path/to/project/video.html" --port 8765
 ```
 
-无口播时省略 `--voice`。数据放在影片目录，路径与 `HVP.packedExport()` 一致。修改画面、时长、字体或配音后，重建相应母版、导出数据、缩略图及时间点。大型影片也可接入现有导出器。
+保留独立的纯画面渲染入口。按原始画幅和固定帧率生成从零开始、无界面的 H.264 静音母版（`-bf 0`）。在影片目录生成与上面路径对应的导出数据，无口播时省略 `--voice`。
 
-验证横竖屏及窄窗布局、拖动与口播同步、刷新恢复、倍速吸附和实际下载。用 ffprobe 检查导出画幅、音轨和时长，时长应为原片时长除以所选倍速。
+```sh
+python3 scripts/pack_export.py --video "/path/to/project/master.mp4" --voice "/path/to/project/narration.wav" --output "/path/to/project/export-data"
+```
+
+也可接入项目已有的 `exportVideo(rate, report)`，从第一帧按所选倍速导出完整画幅，返回 `video/mp4` Blob。修改影片后同步更新受影响的母版、导出数据、缩略图和时间点。验证跳转与口播同步，并实际下载 MP4，用 ffprobe 核对画幅、音轨和时长（原片时长 ÷ 倍速）。
