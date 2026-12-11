@@ -1,9 +1,9 @@
 ---
-name: html-video
+name: html-video-preview
 description: 制作或改造带横竖屏预览、同步口播稿和倍速 MP4 导出的 HTML 视频播放器。
 ---
 
-# html-video
+# html-video-preview
 
 复用项目的字体、素材和影片时钟，给现有画面接入随包播放器。横竖屏共用一套控件，布局、缩放、倍速吸附、镜头条和进度恢复均由播放器处理。
 

@@ -78,8 +78,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--export", action="store_true")
     args = parser.parse_args()
-    with TemporaryDirectory(prefix="html-video-ci-") as folder:
-        skill = Path(folder) / "用户 目录" / "skills" / "html-video"
+    with TemporaryDirectory(prefix="html-video-preview-ci-") as folder:
+        skill = Path(folder) / "用户 目录" / "skills" / "html-video-preview"
         shutil.copytree(REPO, skill, ignore=shutil.ignore_patterns(".git", ".github"))
         assert (skill / "SKILL.md").is_file()
         project = Path(folder) / "影片 project"
