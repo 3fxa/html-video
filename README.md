@@ -29,3 +29,5 @@
 - **安装技能**只需 Git 或 ZIP 解压工具。生成的播放器使用现代浏览器的 HTML、CSS 和 JavaScript。
 - **本地预览与热更新**使用 Python 3.9 或更高版本，只依赖标准库。macOS 和 Linux 通常用 `python3`，原生 Windows 可用 `py -3` 或指向 Python 3 的 `python`。服务输出预览链接，Agent 可在宿主预览面板或浏览器打开。远程运行时可通过宿主的端口转发访问。
 - **制作 MP4 导出数据**另需 PATH 中可用的 FFmpeg、ffprobe 和影片的 H.264 母版。可用 `ffmpeg -version` 和 `ffprobe -version` 检查。观看已生成的预览、下载已打包的 MP4 只需浏览器。
+
+本项目使用 [MIT 许可证](LICENSE)。
