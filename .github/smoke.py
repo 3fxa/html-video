@@ -91,7 +91,7 @@ def main():
             with urlopen(url, timeout=10) as response:
                 assert "/__hvp_reload" in response.read().decode("utf-8")
             with urlopen(url + "?render=1", timeout=10) as response:
-                assert response.read().decode("utf-8") == TEMPLATE
+                assert response.read() == page.read_bytes()
             with urlopen(urljoin(url, "assets/player.js"), timeout=10) as response:
                 assert response.read() == (project / "assets/player.js").read_bytes()
             if args.export:
